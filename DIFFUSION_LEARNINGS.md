@@ -112,6 +112,20 @@ in LaTeX, every idea built up from first principles with worked examples.*
 - 9.13 Guidance interval vs number of inference steps
 - 9.14 The full FM → MF → modified MF → iMF ladder
 
+**Chapter 10 — Conditioning plumbing: LayerNorm affine, adaLN(-Zero), Fourier features, and how iMF tokenizes every condition**
+- 10.1 Plain LayerNorm, and what "no-affine" actually means
+- 10.2 adaLN: the condition supplies the affine
+- 10.3 adaLN-Zero: a condition-gated residual, initialized to zero
+- 10.4 Two different "zeros": adaLN-Zero conditioning vs zero-initialized residual branches
+- 10.5 What an MLP is, and why two linear layers and not one
+- 10.6 Fourier features: why sin/cos of a scalar lets an MLP learn complicated functions
+- 10.7 Fourier-time frequency vs RoPE positional frequency — same tool, different variable
+- 10.8 What original MeanFlow actually did: adaLN-Zero on a summed condition vector
+- 10.9 What iMF does instead: tokenize every condition (8 class tokens, 4 per scalar)
+- 10.10 How each iMF scalar becomes tokens: sin/cos → 2-layer MLP → replicate → type embedding
+- 10.11 iMF removes adaLN-Zero conditioning but keeps zero-initialized residuals
+- 10.12 The iMF auxiliary velocity head: shared trunk, last 8 layers unshared, JVP-only
+
 ---
 ---
 
@@ -1979,3 +1993,291 @@ $$ \textbf{FM: learn the local arrow } v;\quad \textbf{MF: learn the average arr
 > model can still honor a guidance *interval* because it learns the integral of a
 > virtual guided flow — $t_{\min}{=}0.4,t_{\max}{=}0.65$ at $\mathrm{NFE}{=}1$ is
 > not a contradiction.
+
+---
+
+# Chapter 10: Conditioning plumbing — LayerNorm affine, adaLN(-Zero), Fourier features, and how iMF tokenizes every condition
+
+Chapter 9 (§9.11) said iMF "turns conditions into tokens" and embeds $\omega$ "like
+a timestep." That sentence hides three separate pieces of machinery that are worth
+pulling apart and getting exactly right, because they recur everywhere in diffusion
+backbones: (1) *normalization* — what LayerNorm computes and what "no-affine" means;
+(2) *modulation* — how a condition becomes a scale/shift (adaLN) or a gate
+(adaLN-Zero); and (3) *scalar-to-vector/token* maps — Fourier features + MLPs, and
+how iMF replicates each embedding into several typed tokens. The cleanest mental
+model keeps these three axes separate. This chapter builds each from the definition,
+then uses them to state precisely what original MeanFlow did, what the released iMF
+changed, and why the two "zeros" people mention are *not* the same thing.
+
+## 10.1 Plain LayerNorm, and what "no-affine" actually means
+
+Chapter 2 (§2.2) said LayerNorm "normalizes each token across its hidden
+dimensions." Make that concrete. For one token $h\in\mathbb R^d$ LayerNorm first
+computes the per-token mean and variance across the $d$ feature coordinates,
+
+$$ \mu=\frac1d\sum_{i=1}^d h_i,\qquad \sigma^2=\frac1d\sum_{i=1}^d (h_i-\mu)^2, $$
+
+and standardizes:
+
+$$ \hat h=\frac{h-\mu}{\sqrt{\sigma^2+\epsilon}}. $$
+
+*Ordinary* LayerNorm does not stop there — it then applies a **learned per-channel
+affine** with parameters $a,b\in\mathbb R^d$ (PyTorch calls this `elementwise_affine`):
+
+$$ \operatorname{LN}(h)=a\odot\hat h+b. $$
+
+"$\operatorname{LN}_{\text{no-affine}}$" means: **do the standardization, and skip
+that learned affine.** You stop at
+
+$$ \boxed{\ \hat h=\frac{h-\mu}{\sqrt{\sigma^2+\epsilon}}\ } $$
+
+with no fixed $a,b$ at all. In PyTorch this is `nn.LayerNorm(d,
+elementwise_affine=False)`. The point of deleting $a,b$ is not that the affine is
+useless — it is that we are about to let *the condition* provide it instead. So the
+right framing is **not** "fixed LayerNorm affine *plus* adaptive affine"; it is
+"normalization only, and the condition supplies the one affine transform."
+
+## 10.2 adaLN: the condition supplies the affine
+
+Adaptive LayerNorm (adaLN) takes the standardized $\hat h$ and applies an affine
+whose scale and shift are **functions of the conditioning vector** $c$:
+
+$$ \boxed{\ \operatorname{AdaLN}(h,c)=\bigl(1+\gamma(c)\bigr)\odot\hat h+\beta(c)\ } $$
+
+where $\gamma(c),\beta(c)\in\mathbb R^d$ are produced by a small network from $c$
+(§10.5). Two details that matter:
+
+- The "$1+\gamma$" **centers the scale at the identity**: when the network outputs
+  $\gamma(c)=0,\ \beta(c)=0$, adaLN reduces to plain standardization. Predicting a
+  multiplier *around* $1$ (rather than around $0$) is far better conditioned.
+- $\gamma(c),\beta(c)$ are one vector *per sample*, broadcast across all $N$ tokens.
+  So adaLN modulates **the whole image the same way** — exactly why it is the right
+  home for *global* conditions (time, class, a pooled style vector) and the wrong
+  home for anything that must differ per spatial position.
+
+## 10.3 adaLN-Zero: a condition-gated residual, initialized to zero
+
+adaLN-Zero (the DiT block) adds a third condition-dependent quantity: a **gate**
+$g(c)\in\mathbb R^d$ multiplying the *entire residual branch*, not just the
+normalized input. For one sub-layer $F$ (attention or MLP):
+
+$$ \boxed{\ h' = h + g(c)\odot F\!\Bigl(\,(1+\gamma(c))\odot\operatorname{LN}_{\text{no-affine}}(h)+\beta(c)\,\Bigr)\ } $$
+
+so one block consumes **six** condition-derived vectors: $(\gamma,\beta,g)$ for the
+attention branch and $(\gamma,\beta,g)$ for the MLP branch — the `chunk(6)` seen in
+every DiT implementation.
+
+The "**Zero**" is a specific initialization: the last layer of the network that
+produces $(\gamma,\beta,g)$ is initialized to **zero weights and zero bias**, so at
+step 0 the module outputs $g(c)=0$ for every $c$, and therefore
+
+$$ h' = h + 0\cdot F(\dots) = h. $$
+
+Every block is the identity at initialization. The whole stack passes $x_t$ through
+untouched — no variance blow-up from dozens of randomly-initialized blocks
+compounding — and each block "switches itself on" only as its gradient says it has
+something to contribute. This is why the DiT ablation ranks
+$\text{in-context} < \text{cross-attn} < \text{adaLN} < \text{adaLN-Zero}$, the last
+by a wide margin.
+
+## 10.4 Two different "zeros": adaLN-Zero conditioning vs zero-initialized residual branches
+
+This distinction is the one people most often garble, and iMF forces the issue.
+There are two independent ideas that both involve a zero:
+
+| Idea | What is zeroed | Purpose |
+|---|---|---|
+| **adaLN-Zero *conditioning*** | the MLP that maps $c\mapsto(\gamma,\beta,g)$ | route the condition as a gated scale/shift, starting as identity |
+| **Zero-initialized residual branch** | a learnable per-channel scale $\gamma_{\text{res}}$ at the *end* of $F$, with **no condition involved** | make each residual block $x+F(x)\approx x$ at init |
+
+The second is just: give the last operation of a residual branch a per-channel scale
+$\gamma_{\text{res}}$ initialized to $0$, so initially $F(x)\approx 0$ and
+$x+F(x)\approx x$. It is a pure signal-propagation trick; it says nothing about how
+the condition enters. You can keep this residual trick while throwing away
+adaLN-Zero conditioning entirely — which is **exactly** what iMF does (§10.11).
+
+## 10.5 What an MLP is, and why two linear layers and not one
+
+The $\gamma(c),\beta(c),g(c)$ above, and every scalar→vector map below, are produced
+by an **MLP** — here meaning the standard two-layer block:
+
+$$ \boxed{\ \operatorname{MLP}(x)=W_2\,\sigma(W_1 x+b_1)+b_2\ },\qquad \sigma=\text{SiLU or GELU}. $$
+
+Why two linear layers with a nonlinearity between, rather than one? A single linear
+map can only produce
+
+$$ Wx+b, $$
+
+an affine function — it cannot represent any nonlinear relationship among features.
+Composing two linear maps with nothing between them is *still* linear
+($W_2W_1x+\dots$), so it buys nothing. Inserting a pointwise nonlinearity $\sigma$ in
+the middle is what lets the block approximate genuinely nonlinear maps such as
+$t\mapsto\gamma(t)$, $t\mapsto\beta(t)$, or $(t,r,\omega)\mapsto$ a useful
+representation. That middle nonlinearity is the entire reason the layer exists.
+
+## 10.6 Fourier features: why sin/cos of a scalar lets an MLP learn complicated functions
+
+A raw scalar $t$ fed to a linear layer contributes only a rank-1 update — the layer
+can barely do anything nonlinear with it, and MLPs are empirically poor at learning
+high-frequency functions of a low-dimensional input. The fix is to first expand $t$
+into a **sinusoidal / Fourier feature** vector:
+
+$$ \boxed{\ \phi(t)=\bigl[\sin(\omega_1 t),\cos(\omega_1 t),\dots,\sin(\omega_k t),\cos(\omega_k t)\bigr]\ } $$
+
+with a geometric ladder of frequencies $\omega_i$, then pass $\phi(t)$ through an MLP:
+$\ \phi(t)\to\operatorname{MLP}\to e_t$. This is **Fourier features / a sinusoidal
+embedding**, not a literal Fourier *transform*: we are not solving for coefficients,
+we are handing the network a rich nonlinear basis and letting it learn which
+combinations matter.
+
+Why a basis of sinusoids helps is the classical-analysis fact that a wide class of
+functions can be approximated by combinations of sinusoids,
+
+$$ f(t)\approx a_0+\sum_k\bigl[a_k\cos(\omega_k t)+b_k\sin(\omega_k t)\bigr], $$
+
+so exposing $\{\sin(\omega_k t),\cos(\omega_k t)\}$ and letting an MLP form arbitrary
+combinations makes complicated dependence on $t$ easy to represent. The frequencies
+span scales:
+
+$$ \omega_i\ \text{small}\ \Rightarrow\ \text{slow variation (coarse "early vs late")},\qquad \omega_i\ \text{large}\ \Rightarrow\ \text{fast variation (distinguish }t{=}0.500\text{ from }0.505). $$
+
+Compactly: **Fourier features expose many time scales; the MLP learns which
+combinations the task needs.**
+
+## 10.7 Fourier-time frequency vs RoPE positional frequency — same tool, different variable
+
+A recurring confusion: both the timestep embedding and RoPE use $\sin/\cos$ with a
+frequency ladder, so it is tempting to think "frequency" means the same thing in
+both. It does not — the *variable being encoded* is different.
+
+- **Fourier time embedding:** frequency means **oscillation as the scalar $t$
+  changes**. $\sin(t)$ varies slowly in $t$; $\sin(100t)$ varies rapidly. Low/high
+  frequency $=$ slow/fast variation of the condition value. This has nothing to do
+  with which tokens are near or far.
+- **RoPE:** the same $\sin/\cos$ frequencies **rotate query/key coordinates as token
+  *position* changes**, so the dot product $q_m\cdot k_n$ depends only on the
+  *relative* offset $m-n$. Here frequency relates to **positional relationships
+  between tokens**.
+
+$$ \boxed{\ \text{Fourier time: frequency} = \text{variation vs the scalar } t;\qquad \text{RoPE: frequency} = \text{variation vs token position.}\ } $$
+
+Same mathematical tool ($\sin/\cos$), different argument. Near/far *token* structure
+is RoPE's business; it is not what a timestep embedding encodes.
+
+## 10.8 What original MeanFlow actually did: adaLN-Zero on a summed condition vector
+
+With the plumbing defined, state the architectures precisely. Original MeanFlow used
+the **DiT-style backbone with adaLN-Zero conditioning**. Each condition is embedded,
+
+$$ r\to e_r,\qquad t\to e_t,\qquad c\to e_c, $$
+
+and the embeddings are **summed into a single conditioning vector**,
+
+$$ \boxed{\ e_{\text{cond}}=e_r+e_t+e_c\ }, $$
+
+which then drives the per-block $(\gamma,\beta,g)$ of adaLN-Zero (§10.3). The
+conditions never enter through cross-attention or as tokens — they only modulate
+scale/shift/gate.
+
+The iMF authors' objection is a *capacity/overburden* argument: once you add many
+heterogeneous conditions —
+
+$$ r,\ t,\ c,\ \omega,\ t_{\min},\ t_{\max}, $$
+
+— collapsing all of them into one summed vector and asking a per-block adaLN-Zero MLP
+to disentangle them becomes a bottleneck.
+
+## 10.9 What iMF does instead: tokenize every condition (8 class tokens, 4 per scalar)
+
+iMF turns each condition into **its own set of tokens** and concatenates them with
+the $N$ image-latent tokens along the sequence dimension, so image tokens attend to
+condition tokens through ordinary self-attention (this is the "in-context
+conditioning" of §9.11 — here is the part §9.11 omitted: the counts and the typing).
+The released configuration is
+
+$$ \boxed{\ 8\ \text{class tokens}\ },\qquad \boxed{\ 4\ \text{tokens per other (scalar) condition type}\ }, $$
+
+i.e. the sequence fed to the transformer is schematically
+
+$$ \bigl[\underbrace{\text{class}}_{8},\ \underbrace{r}_{4},\ \underbrace{t}_{4},\ \underbrace{\omega}_{4},\ \underbrace{t_{\min}}_{4},\ \underbrace{t_{\max}}_{4},\ \underbrace{z_1,\dots,z_N}_{\text{image}}\bigr]. $$
+
+Why $8$ for class and $4$ for each scalar? It is an **empirical** choice, not a
+theorem: the authors report that using multiple tokens per condition is what closes
+the gap that plain (single-token) in-context conditioning had against adaLN-Zero, and
+that this multi-token scheme both improved FID in their ablation *and* reduced model
+size. Whether you picture the condition tokens "at the front" or "interleaved" is
+secondary; the content is that they all live in one self-attention sequence.
+
+## 10.10 How each iMF scalar becomes tokens: sin/cos → 2-layer MLP → replicate → type embedding
+
+For the **continuous** conditions $r,t,\omega,t_{\min},t_{\max}$, iMF uses a standard
+positional (sinusoidal) embedding followed by a **two-layer MLP** — exactly the
+$\phi(\cdot)\to\operatorname{MLP}$ pipeline of §10.5–10.6:
+
+$$ t\xrightarrow{\phi}\phi(t)\xrightarrow{\operatorname{MLP}_t} e_t,\qquad \omega\xrightarrow{\phi}\phi(\omega)\xrightarrow{\operatorname{MLP}_\omega} e_\omega,\qquad\text{(same for } r,t_{\min},t_{\max}). $$
+
+Each resulting embedding is then **replicated into that condition's token slots**
+(e.g. $e_t\to[e_t^{(1)},\dots,e_t^{(4)}]$), and a **learned type embedding** is added
+so the transformer knows *which kind* of condition each token is:
+
+$$ \boxed{\ \text{scalar}\ \xrightarrow{\sin/\cos}\ \xrightarrow{\text{2-layer MLP}}\ \xrightarrow{\text{replicate into slots}}\ +\ \text{learned type embedding}\ } $$
+
+The slots are therefore not literally identical copies at the final representation —
+the type embedding (and the attention that follows) differentiates them. The
+**discrete** condition, the class $c$, needs no sinusoids: it maps through a learned
+class embedding directly, and is given $8$ slots instead of $4$.
+
+## 10.11 iMF removes adaLN-Zero conditioning but keeps zero-initialized residuals
+
+The sharp architectural statement, and the payoff of §10.4: iMF
+
+$$ \boxed{\ \text{completely removes adaLN-Zero as the conditioning mechanism}\ } $$
+
+— conditions no longer generate $(\gamma(c),\beta(c),g(c))$ per block; they enter only
+as tokens (§10.9). The transformer still has normalization, attention, MLPs, and
+residual connections; what is gone is the condition-driven per-block scale/shift/gate.
+
+**But** iMF *retains* the second, condition-free zero trick (§10.4): the last
+operation of each residual branch carries a learnable per-channel scale
+$\gamma_{\text{res}}$ initialized to $0$, so that at init
+
+$$ F(x)\approx 0\ \Rightarrow\ x+F(x)\approx x, $$
+
+preserving the identity-at-init property that made training stable in the first
+place. So the correct one-liner is: **iMF drops adaLN-Zero *conditioning* but keeps
+zero-initialized *residual branches*.** The two zeros are independent, and iMF keeps
+exactly one of them.
+
+## 10.12 The iMF auxiliary velocity head: shared trunk, last 8 layers unshared, JVP-only
+
+Earlier (Ch. 6–9) we approximated the tangent $v_\theta$ needed inside the JVP by the
+diagonal query $v_\theta(z_t,t)=u_\theta(z_t,t,t)$. The released iMF is more
+sophisticated: it uses a **separate auxiliary head** $v_\theta$ that **shares most of
+the network** with the main $u_\theta$, with only the **last $L=8$ layers unshared**.
+That head is trained with a direct Flow-Matching auxiliary loss against the fixed
+data label,
+
+$$ \boxed{\ \mathcal L_{\text{aux}}=\bigl\|\,v_\theta-(\epsilon-x)\,\bigr\|^2\ }, $$
+
+and its output is used **only as the velocity (tangent) input to the JVP** — it is
+*not* used at inference. Inference still runs the one-step $u_\theta$ map. So the
+practical picture is: one shared trunk, two small heads — $u_\theta$ (the one-step
+generator, used at sampling) and $v_\theta$ (an instantaneous-velocity estimator,
+used only to supply a clean tangent during training), the latter regressed on the
+same fixed label $\epsilon-x$ that makes iMF's reversed identity well-behaved (§9.14).
+
+> **Key takeaway.** Keep three axes separate. **Normalization** is
+> $\hat h=(h-\mu)/\sqrt{\sigma^2+\epsilon}$; "no-affine" just drops LayerNorm's own
+> learned $a,b$ so the condition can supply them. **Modulation** is how a condition
+> enters: adaLN gives a per-sample scale/shift $(1+\gamma(c))\hat h+\beta(c)$,
+> adaLN-Zero adds a zero-initialized gate $g(c)$ so every block starts as the
+> identity. **Scalar→token** is Fourier features ($\sin/\cos$ of the *scalar*, whose
+> frequency means slow/fast variation in that scalar — not RoPE's token-distance)
+> followed by a 2-layer MLP, which needs its middle nonlinearity to be more than
+> affine. Original MeanFlow summed $e_r+e_t+e_c$ and drove adaLN-Zero; iMF instead
+> **removes adaLN-Zero conditioning entirely** and feeds every condition as tokens
+> (8 for class, 4 per scalar, each sinusoid→MLP→replicated→typed) into
+> self-attention, while **keeping** the condition-free zero-initialized residual
+> branches, and adds a mostly-shared auxiliary $v_\theta$ head (last 8 layers
+> unshared, FM loss $\|v_\theta-(\epsilon-x)\|^2$) used only to supply the JVP tangent
+> at training time, never at inference.
