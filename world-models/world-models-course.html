@@ -1,0 +1,1248 @@
+<title>World Models — A Course on Consistency & Physical Faithfulness</title>
+<style>
+  :root{
+    --ground:#f3f1ea; --panel:#fffdf8; --panel-2:#f7f5ee; --ink:#20242c; --muted:#565d6b; --faint:#8a8f9c;
+    --line:#e5e2d8; --line-2:#d4d0c4;
+    --accent:#0d6f7d; --accent-soft:#e2eef0;
+    --A:#0d6f7d; --A-soft:#e2eef0; --A-ink:#0b5c68;
+    --B:#b25718; --B-soft:#f5e7d9; --B-ink:#9a4a12;
+    --good:#2e8552; --bad:#bb4733; --warn:#ac7d1c;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    --serif:"Charter","Iowan Old Style","Palatino Linotype",Georgia,serif;
+    --shadow:0 1px 2px rgba(20,24,33,.04),0 4px 16px rgba(20,24,33,.05);
+    --rad:12px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ground:#0b0e14; --panel:#131821; --panel-2:#0f141c; --ink:#e7e9ef; --muted:#9aa2b1; --faint:#69717f;
+      --line:#212834; --line-2:#323c4d;
+      --accent:#38c1d0; --accent-soft:#0f2d3250;
+      --A:#38c1d0; --A-soft:#0f2d3250; --A-ink:#7fd9e3;
+      --B:#e0903f; --B-soft:#35230f60; --B-ink:#eaa968;
+      --good:#49b374; --bad:#e06a52; --warn:#d6a83c;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 26px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="light"]{
+    --ground:#f3f1ea;--panel:#fffdf8;--panel-2:#f7f5ee;--ink:#20242c;--muted:#565d6b;--faint:#8a8f9c;
+    --line:#e5e2d8;--line-2:#d4d0c4;--accent:#0d6f7d;--accent-soft:#e2eef0;--A:#0d6f7d;--A-soft:#e2eef0;--A-ink:#0b5c68;
+    --B:#b25718;--B-soft:#f5e7d9;--B-ink:#9a4a12;--good:#2e8552;--bad:#bb4733;--warn:#ac7d1c;
+    --shadow:0 1px 2px rgba(20,24,33,.04),0 4px 16px rgba(20,24,33,.05);
+  }
+  :root[data-theme="dark"]{
+    --ground:#0b0e14;--panel:#131821;--panel-2:#0f141c;--ink:#e7e9ef;--muted:#9aa2b1;--faint:#69717f;
+    --line:#212834;--line-2:#323c4d;--accent:#38c1d0;--accent-soft:#0f2d3250;--A:#38c1d0;--A-soft:#0f2d3250;--A-ink:#7fd9e3;
+    --B:#e0903f;--B-soft:#35230f60;--B-ink:#eaa968;--good:#49b374;--bad:#e06a52;--warn:#d6a83c;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 26px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--serif);line-height:1.68;font-size:17px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline;text-underline-offset:2px}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+  .mono{font-family:var(--mono)}
+  code{font-family:var(--mono);font-size:.86em;background:var(--panel-2);padding:1px 5px;border-radius:5px;border:1px solid var(--line)}
+
+  /* ---------- masthead ---------- */
+  header.mast{border-bottom:1px solid var(--line);background:radial-gradient(120% 100% at 85% -30%,var(--accent-soft),transparent 55%),var(--panel)}
+  .mast-in{max-width:1180px;margin:0 auto;padding:52px 32px 40px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  h1.title{font-family:var(--sans);font-weight:800;letter-spacing:-.025em;font-size:clamp(32px,5.4vw,56px);line-height:1.03;margin:16px 0 14px;text-wrap:balance;max-width:17ch}
+  .stand{font-size:clamp(17px,2.1vw,20px);color:var(--muted);max-width:60ch;margin:0}
+  .mast-meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .mast-meta b{color:var(--ink)}
+
+  /* ---------- layout ---------- */
+  .layout{max-width:1180px;margin:0 auto;padding:0 32px;display:grid;grid-template-columns:248px 1fr;gap:48px;align-items:start}
+  /* sidebar */
+  aside.toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:30px 0 40px;font-family:var(--sans)}
+  aside.toc .tl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:700;margin:20px 0 8px}
+  aside.toc .tl:first-child{margin-top:0}
+  aside.toc a{display:block;color:var(--muted);font-size:13px;line-height:1.3;padding:5px 10px 5px 12px;border-left:2px solid var(--line);margin-left:2px}
+  aside.toc a:hover{color:var(--ink);text-decoration:none;border-left-color:var(--line-2)}
+  aside.toc a.active{color:var(--accent);border-left-color:var(--accent);font-weight:600}
+  aside.toc a .n{font-family:var(--mono);font-size:11px;color:var(--faint);margin-right:6px}
+  aside.toc a.active .n{color:var(--accent)}
+
+  main{min-width:0;padding:30px 0 60px;max-width:760px}
+
+  /* ---------- part dividers ---------- */
+  .part{margin:52px 0 10px;padding:26px 0 20px;border-top:2px solid var(--ink)}
+  .part:first-of-type{margin-top:10px}
+  .part .pk{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .part h2{font-family:var(--sans);font-weight:800;font-size:clamp(25px,3.6vw,34px);letter-spacing:-.02em;margin:8px 0 10px;line-height:1.08;text-wrap:balance}
+  .part p{color:var(--muted);margin:0;font-size:17px;max-width:62ch}
+  .part.A{border-top-color:var(--A)} .part.A .pk{color:var(--A)}
+  .part.B{border-top-color:var(--B)} .part.B .pk{color:var(--B)}
+
+  /* ---------- lessons ---------- */
+  .lesson{padding:40px 0 8px;border-bottom:1px solid var(--line)}
+  .lhead{display:flex;gap:14px;align-items:baseline;margin-bottom:6px}
+  .lnum{font-family:var(--mono);font-weight:700;font-size:13px;color:#fff;background:var(--accent);padding:3px 9px;border-radius:7px;flex:none;letter-spacing:.02em}
+  .A .lnum{background:var(--A)} .B .lnum{background:var(--B)}
+  .lesson h3{font-family:var(--sans);font-weight:800;font-size:clamp(21px,2.9vw,27px);letter-spacing:-.016em;margin:0;line-height:1.14;text-wrap:balance}
+  .obj{font-family:var(--sans);font-size:14.5px;color:var(--muted);background:var(--panel-2);border-radius:9px;padding:11px 15px;margin:14px 0 22px;border:1px solid var(--line)}
+  .obj b{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;display:block;margin-bottom:3px}
+  .A .obj b{color:var(--A)} .B .obj b{color:var(--B)}
+
+  .lesson p{margin:0 0 16px;max-width:68ch}
+  .lesson h4{font-family:var(--sans);font-size:17px;font-weight:700;margin:26px 0 8px;letter-spacing:-.01em;color:var(--ink)}
+  .lesson h4 .mk{font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:7px;font-weight:600}
+  .A .lesson h4 .mk{color:var(--A)} .B .lesson h4 .mk{color:var(--B)}
+  .lesson ul{margin:0 0 16px;padding-left:22px;max-width:68ch}
+  .lesson li{margin:0 0 8px}
+  strong{font-weight:700}
+  em{font-style:italic}
+
+  figure.diagram{margin:22px 0;padding:18px 20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--shadow);overflow-x:auto}
+  figure.diagram pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.5;color:var(--ink);white-space:pre}
+  figure.diagram figcaption{font-size:13px;color:var(--muted);margin-top:12px;font-style:italic}
+
+  /* paper meta strip inside a lesson */
+  .paperbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 20px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+  .paperbar .pp{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .paperbar .pp b{color:var(--ink)}
+  .paperbar .link{margin-left:auto;font-family:var(--mono);font-size:11.5px;font-weight:600}
+
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+  .stat{font-family:var(--mono);font-size:11px;font-weight:600;padding:4px 9px;border-radius:7px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted)}
+  .stat b{color:var(--ink);font-weight:700}
+
+  .takeaway{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);border-radius:var(--rad);padding:15px 18px;margin:24px 0 8px}
+  .A .takeaway{background:var(--A-soft);border-color:color-mix(in srgb,var(--A) 28%,transparent)}
+  .B .takeaway{background:var(--B-soft);border-color:color-mix(in srgb,var(--B) 28%,transparent)}
+  .takeaway .h{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:6px}
+  .A .takeaway .h{color:var(--A-ink)} .B .takeaway .h{color:var(--B-ink)}
+  .takeaway p{margin:0 0 7px;font-size:15px}
+  .takeaway p:last-child{margin-bottom:0}
+  .takeaway ul{margin:4px 0 0;padding-left:20px}
+  .takeaway li{margin-bottom:5px;font-size:15px}
+
+  .bridge{font-style:italic;color:var(--muted);font-size:15.5px;border-left:3px solid var(--line-2);padding:4px 0 4px 16px;margin:22px 0 4px;max-width:66ch}
+
+  /* ---------- primer / prerequisite boxes ---------- */
+  .primer{background:var(--panel-2);border:1px solid var(--line-2);border-left:3px solid var(--accent);border-radius:10px;padding:14px 17px;margin:22px 0}
+  .primer .h{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:8px}
+  .primer p{margin:0 0 10px;font-size:15px;color:var(--muted);max-width:68ch}
+  .primer p:last-child{margin-bottom:0}
+  .primer strong,.primer b{color:var(--ink);font-weight:700}
+  .primer em{color:var(--ink);font-style:italic}
+  .primer code{background:var(--panel);}
+
+  /* ---------- 2026 update callouts ---------- */
+  .update{background:color-mix(in srgb,var(--accent) 7%,transparent);border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);border-radius:10px;padding:13px 16px;margin:22px 0}
+  .update .h{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:7px}
+  .update p{margin:0 0 8px;font-size:14.5px;color:var(--muted);max-width:68ch}
+  .update p:last-child{margin-bottom:0}
+  .update strong{color:var(--ink);font-weight:700}
+  .update a{font-family:var(--mono);font-size:.9em}
+
+  /* ---------- deep-dive equations & code ---------- */
+  .eq{margin:14px 0;padding:11px 15px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--B);border-radius:8px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.75;color:var(--ink);white-space:pre-wrap}
+  .A .eq{border-left-color:var(--A)} .B .eq{border-left-color:var(--B)}
+  .eq .en{color:var(--faint);float:right;font-size:11.5px;font-weight:700}
+  .eq .ec{color:var(--muted);font-size:12px;font-style:italic}
+  .codeblock{margin:16px 0;background:var(--panel-2);border:1px solid var(--line-2);border-radius:10px;padding:13px 15px;overflow-x:auto;box-shadow:var(--shadow)}
+  .codeblock .cap{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-bottom:9px;font-weight:700}
+  .codeblock pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--ink);white-space:pre}
+  .setup table{min-width:480px}
+  .setup td:first-child{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:700;white-space:nowrap;width:120px}
+
+  /* ---------- readability nudge ---------- */
+  .lesson p, .lesson li{font-size:17.5px;line-height:1.72}
+  .lesson h4{margin-top:28px}
+  .codeblock pre{font-size:12.5px;line-height:1.6}
+
+  /* ---------- "Send to Gabriele" markers ---------- */
+  .gbadge{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--B);padding:3px 9px;border-radius:999px;vertical-align:middle;margin-left:10px;white-space:nowrap}
+  .gmark>.lhead{border-left:4px solid var(--B);padding-left:14px;margin-left:-18px}
+  .gbanner{background:var(--B-soft);border:1px solid color-mix(in srgb,var(--B) 35%,transparent);border-left:4px solid var(--B);border-radius:12px;padding:14px 17px;margin:16px 0}
+  .gbanner .h{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--B-ink);margin-bottom:6px}
+  .gbanner p{margin:0;font-size:14.5px;color:var(--muted)}
+  .gbanner a{font-family:var(--mono);font-size:.92em}
+  aside.toc a.gtoc{color:var(--B-ink);font-weight:600}
+  aside.toc a.gtoc .n{color:var(--B)}
+
+  .prosecons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+  .pcbox{border-radius:10px;padding:13px 15px;font-size:14px;line-height:1.5}
+  .pcbox.pro{background:color-mix(in srgb,var(--good) 10%,transparent);border:1px solid color-mix(in srgb,var(--good) 30%,transparent)}
+  .pcbox.con{background:color-mix(in srgb,var(--bad) 10%,transparent);border:1px solid color-mix(in srgb,var(--bad) 30%,transparent)}
+  .pcbox .h{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;margin-bottom:6px}
+  .pcbox.pro .h{color:var(--good)} .pcbox.con .h{color:var(--bad)}
+
+  .vflag{font-family:var(--mono);font-size:11.5px;color:var(--faint);line-height:1.55;margin:14px 0 4px;padding-left:14px;border-left:2px solid var(--line-2)}
+
+  /* tables */
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--shadow);background:var(--panel);margin:18px 0}
+  table{border-collapse:collapse;width:100%;min-width:600px;font-family:var(--sans);font-size:14px}
+  th,td{text-align:left;padding:11px 14px;vertical-align:top;border-bottom:1px solid var(--line)}
+  thead th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:700;background:var(--panel-2)}
+  tbody tr:last-child td{border-bottom:none}
+  td .sc{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+  .s-bad{color:var(--bad)} .s-warn{color:var(--warn)} .s-good{color:var(--good)}
+
+  footer{border-top:1px solid var(--line);background:var(--panel-2);margin-top:40px}
+  footer .in{max-width:1180px;margin:0 auto;padding:30px 32px 56px}
+  footer p{font-size:13px;color:var(--muted);max-width:82ch;margin:0 0 10px}
+  footer .cav{font-family:var(--mono);font-size:11px;color:var(--faint);line-height:1.7}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;gap:0}
+    aside.toc{position:static;max-height:none;overflow:visible;padding:24px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+    aside.toc .cols{columns:2;column-gap:24px}
+    main{padding-top:20px}
+    .prosecons{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<header class="mast">
+  <div class="mast-in">
+    <span class="eyebrow">A Self-Paced Course · Late 2026</span>
+    <h1 class="title">World Models</h1>
+    <p class="stand">From the generative machinery up to the research frontier — a structured course on the two problems that define interactive world models: <strong style="color:var(--A)">staying consistent</strong> and <strong style="color:var(--B)">staying physically faithful</strong>. Built for the BGU × Decart project.</p>
+    <div class="mast-meta">
+      <span>16 lessons · 4 parts</span>
+      <span>10 core papers + verified 2026 additions</span>
+      <span>Prereqs: <b>image diffusion &amp; flow matching</b></span>
+      <span>Updated <b>28 Nov 2026</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="toc">
+    <div class="cols" id="toc">
+      <div class="tl">Part I · Foundations</div>
+      <a href="#l1"><span class="n">1</span>What is a world model?</a>
+      <a href="#l2"><span class="n">2</span>How video models generate</a>
+      <a href="#l3"><span class="n">3</span>Speed, causality & drift</a>
+      <a href="#l4"><span class="n">4</span>How we measure success</a>
+      <div class="tl">Part I·B · The Machinery</div>
+      <a href="#f1"><span class="n">F1</span>Anatomy of a video model</a>
+      <a href="#f2"><span class="n">F2</span>How they're trained</a>
+      <a href="#f3"><span class="n">F3</span>Conditioning (text/camera/action)</a>
+      <a href="#f4"><span class="n">F4</span>Video → world model (Vid2World)</a>
+      <div class="tl">Part II · Consistency</div>
+      <a href="#l5"><span class="n">5</span>The drift problem · Self-Forcing</a>
+      <a href="#l6"><span class="n">6</span>Scaling to minutes</a>
+      <a href="#l7"><span class="n">7</span>Memory · WorldMem</a>
+      <a href="#l8"><span class="n">8</span>Implicit & 3D memory</a>
+      <a href="#l9"><span class="n">9</span>Real-time integration</a>
+      <div class="tl">Part III · Physics</div>
+      <a href="#l10"><span class="n">10</span>Does scaling learn physics?</a>
+      <a href="#l11"><span class="n">11</span>The latent alternative</a>
+      <a href="#l12"><span class="n">12</span>Learned dynamics cores</a>
+      <a href="#l13"><span class="n">13</span>Simulator in the loop</a>
+      <a href="#l14"><span class="n">14</span>Physics at scale · Cosmos 3</a>
+      <div class="tl">Part IV · Synthesis</div>
+      <a href="#l15"><span class="n">15</span>The 2026 frontier</a>
+      <a href="#l16"><span class="n">16</span>Open problems & directions</a>
+      <div class="tl">Part V · Deep-Dives</div>
+      <a class="gtoc" href="#dv-worldplay"><span class="n">★</span>WorldPlay · Gabriele set</a>
+      <a class="gtoc" href="#dv-worldt3"><span class="n">★</span>World-T3 · Gabriele set</a>
+      <a class="gtoc" href="#dv-worldcrafter"><span class="n">★</span>WorldCrafter · Gabriele set</a>
+      <a href="#dv-longlive"><span class="n">V1</span>LongLive · code + math</a>
+      <a href="#dv-spatia"><span class="n">V3</span>Spatia · code + math</a>
+      <a href="#dv-wmreward"><span class="n">V4</span>WMReward · code + math</a>
+      <a href="#dv-ngff"><span class="n">V5</span>Neural Gaussian Force Fields</a>
+    </div>
+  </aside>
+
+  <main>
+    <p style="font-size:15.5px;color:var(--muted);background:var(--panel-2);border:1px solid var(--line);border-radius:var(--rad);padding:16px 18px;margin:0 0 8px">
+      <strong style="color:var(--ink)">How to use this course.</strong> Read in order — each lesson assumes the last. Part I gives you the machinery and vocabulary; Parts II and III are the two research tracks, each told as a progression where every paper answers a limitation of the one before it; Part IV steps back to the frontier and the open questions your work will push on. The sidebar is your map. Technical depth is kept, but each idea is motivated before it's formalized.
+    </p>
+
+    <div class="primer"><div class="h">◆ Primer — what you already know, and what's new</div>
+      <p>This course assumes you know <strong>image diffusion and flow matching</strong>: how to corrupt an image with noise and train a network to reverse it (or to predict a <em>velocity</em> along a straight noise→data path), and that these models run inside a <strong>VAE latent space</strong> with a <strong>DiT</strong> (diffusion transformer) backbone. That is exactly the right foundation — because a video model is <em>those same tools with a time axis added</em>, made to run frame-by-frame in response to user input. Almost nothing here replaces what you know; it extends it.</p>
+      <p>Everything that <em>is</em> genuinely new to video/world models is flagged in a <strong>Primer</strong> box like this one, at its first use — skip any you already know. In order of appearance, the new vocabulary is: <em>latent frames &amp; chunks</em>, the <em>causal 3-D VAE</em>, <em>spacetime patches</em>, <em>autoregressive / causal</em> generation, <em>teacher forcing &amp; exposure bias</em>, <em>distillation (DMD)</em>, <em>optical flow</em>, and <em>camera pose (Plücker embeddings)</em>.</p>
+    </div>
+
+    <!-- ========================= PART I ========================= -->
+    <div class="part">
+      <div class="pk">Part I</div>
+      <h2>Foundations</h2>
+      <p>Before either research problem makes sense, you need the machine: what a world model is, how a modern video model actually generates pixels, why making it interactive introduces drift, and how the field measures whether any of it works.</p>
+    </div>
+
+    <!-- Lesson 1 -->
+    <section class="lesson" id="l1">
+      <div class="lhead"><span class="lnum">01</span><h3>What is a world model, and why two problems?</h3></div>
+      <div class="obj"><b>In this lesson</b>Define a world model, place the three research cultures that claim the term, and see why "consistency" and "physical faithfulness" are the two axes everything else hangs on.</div>
+
+      <p>A <strong>world model</strong> is a learned model of how an environment evolves: give it a state and an action, and it predicts what happens next. That is the whole idea. The disagreements — and there are three big camps — are about <em>what you predict in</em> and <em>what counts as getting it right</em>.</p>
+
+      <h4><span class="mk">1.1</span>Three cultures that claim the term</h4>
+      <p>The phrase was born in <strong>reinforcement learning</strong>. In Ha &amp; Schmidhuber's <em>World Models</em> (2018) and the <em>Dreamer</em> line that followed, a world model is a small, compact <em>latent simulator</em> that an agent plans or "dreams" inside. The generated imagery is a means to a better policy, not the product; success is measured by downstream control (does the agent win the game?). This culture still dominates robotics and embodied control.</p>
+      <p>Around 2024 a second, now-dominant culture emerged: <strong>generative video as world simulation</strong>. Its thesis, crystallized by OpenAI's Sora report, is that if you scale a video generator far enough, 3D consistency, object permanence, and physics <em>emerge for free</em>. Make such a model interactive and real-time — responding to a keyboard or a camera, frame by frame — and you get the Genie / Oasis / Cosmos line. <strong>This is the culture the Decart project lives in</strong>, so it is the spine of this course.</p>
+      <p>The third culture is the <strong>JEPA</strong> school (Yann LeCun, Meta). Its claim is contrarian: pixel generation is the <em>wrong objective</em>. A world model should predict in abstract <em>latent feature space</em>, not reconstruct every pixel, because most pixels are unpredictable detail that wastes capacity. We meet it properly in Lesson 11, where it serves as the sharpest critique of the video-generation approach.</p>
+
+      <h4><span class="mk">1.2</span>Why these two problems, specifically</h4>
+      <p>Inside the video-generation culture, two failures show up again and again, and they are independent of each other:</p>
+      <ul>
+        <li><strong>Consistency (Track A).</strong> As a world is generated over time, it <em>drifts</em> — the image slowly degrades — and it <em>forgets</em> — turn away from a wall and look back, and the wall is different. A world you cannot trust to stay the same is not a world.</li>
+        <li><strong>Physical faithfulness (Track B).</strong> The generated video looks gorgeous but violates physics — objects float, collisions pass through, water flows uphill. It is <em>visually</em> plausible and <em>physically</em> wrong.</li>
+      </ul>
+      <p>Why treat them separately? Because — as we will quantify in Lesson 4 — <strong>visual quality barely predicts physical correctness</strong>, and a model can be rock-steady (consistent) while being completely unphysical, or physically clever for a second before it drifts. They need different methods and different metrics. Decart named them as its two directions for exactly this reason.</p>
+
+      <div class="takeaway"><div class="h">Key takeaways</div>
+        <ul>
+          <li>A world model predicts how an environment evolves under actions; the three cultures differ on <em>what</em> they predict in.</li>
+          <li>The project sits in the <strong>generative-video</strong> culture — interactive, real-time, pixel-generating world models.</li>
+          <li>Its two hard, <em>independent</em> problems are <strong>consistency</strong> (don't drift, don't forget) and <strong>physical faithfulness</strong> (obey physics).</li>
+        </ul>
+      </div>
+      <p class="bridge">To understand how either problem arises, you first have to see how a modern video model generates a frame at all. That is Lesson 2.</p>
+    </section>
+
+    <!-- Lesson 2 -->
+    <section class="lesson" id="l2">
+      <div class="lhead"><span class="lnum">02</span><h3>How a modern video model generates</h3></div>
+      <div class="obj"><b>In this lesson</b>The generative stack, bottom to top: the training objective (diffusion → flow matching), the space you generate in (the VAE latent), and the network that does the work (the Diffusion Transformer).</div>
+
+      <div class="primer"><div class="h">◆ Primer — from one image to a video</div>
+        <p>A <strong>video is just an ordered stack of frames</strong>, where each frame is an image. The naive idea — generate each frame independently with your image model — fails badly: the frames would flicker, the subject's identity would drift from frame to frame, and motion would be incoherent. The <em>entire job</em> of a video model is <strong>temporal coherence</strong>: frame <em>t</em>+1 must agree with frame <em>t</em> in both content and motion.</p>
+        <p>So every tool you know from image generation gains a <strong>time axis</strong>: the VAE compresses time as well as space (§2.2), the DiT attends <em>across frames</em> and not just within one (§2.3), and token positions carry a time coordinate. Mentally: where image diffusion denoised a single point in latent space, a video model <strong>denoises a whole block of <em>T</em> latent frames jointly</strong>, so they emerge mutually consistent. Hold onto two sub-problems — the rest of Part I is about them: making this <em>fast</em> enough to render in real time (§3.1), and making it run <em>frame-by-frame</em> so a user can steer it (§3.2).</p>
+      </div>
+
+      <h4><span class="mk">2.1</span>The objective: diffusion, then flow matching</h4>
+      <p><strong>Diffusion models</strong> are the foundation. The recipe: take clean data, add Gaussian noise over many steps until it is pure noise, and train a network to <em>reverse</em> one step — equivalently, to predict the noise (or the <em>score</em>, the gradient of log-density). To generate, you start from noise and run the learned reverse process. It is stable and high-quality, but <strong>slow</strong>: the reverse path through probability space is <em>curved</em>, so you need many small steps (25–50) to integrate it accurately.</p>
+      <p>This is the single biggest practical reason the field has largely moved to <strong>flow matching</strong> (also called rectified flow). Instead of a noisy schedule, you define the simplest possible path from noise to data — a straight line, <code>x_t = (1−t)·x₀ + t·ε</code> — and train the network to predict the constant <strong>velocity</strong> <code>v = ε − x₀</code> that moves a point along it. Generation becomes solving an ordinary differential equation, <code>dx/dt = v_θ(x,t)</code>. Because the target paths are nearly straight, the ODE integrates in <em>far fewer steps</em>, and the objective trains more stably.</p>
+      <p>So, to answer the practical question directly: <strong>yes, diffusion is still the underlying idea, but new large models are trained with flow matching.</strong> Stable Diffusion 3, Flux, Wan 2.1/2.2, and NVIDIA Cosmos all use it. The two are close mathematical cousins (both learn to transport noise into data; flow matching is essentially a straighter reparameterization), which is why people say "we train a flow-matching DiT" almost interchangeably with "a diffusion model." GANs are no longer used as the backbone — too unstable to scale — but, as we'll see in Lesson 3, the adversarial loss survives as one <em>component</em> of distillation.</p>
+
+      <h4><span class="mk">2.2</span>The space: why everything runs in a VAE latent</h4>
+      <p>Generating raw pixels is hopeless — a few seconds of HD video is billions of numbers, most of them redundant. So essentially every modern system is a <strong>latent</strong> model: it generates in a compressed space produced by a <strong>VAE (variational autoencoder) / video tokenizer</strong>, and only decodes to pixels at the very end.</p>
+      <p>For video the tokenizer is a <strong>causal 3D-VAE</strong>. "3D" because its convolutions compress <em>space and time jointly</em>; "causal" because a frame's latent must never depend on <em>future</em> frames — a hard requirement for streaming. Compression is quoted as <code>T×H×W</code>: Wan-2.1's VAE is 4×8×8 (4× in time, 8× on each spatial axis); newer ones reach 16×16×4-class ratios. This shrinks the sequence the transformer must model by roughly <strong>1000×</strong> — which is the entire reason training and sampling are tractable. (Two flavors exist: <em>continuous</em> latents, which diffusion/flow models want, and <em>discrete</em> VQ tokens, which LLM-style token models want. The video-generation frontier is continuous.)</p>
+
+      <h4><span class="mk">2.3</span>The network: the Diffusion Transformer (DiT)</h4>
+      <p>The dominant backbone is the <strong>DiT</strong> — a transformer, because transformers scale more predictably than the older U-Nets. The VAE latent is cut into <strong>spacetime patches</strong> (small tubelets of frames × pixels), each becoming a token; the tokens pass through transformer blocks with attention over space and time and 3D rotary positions. The one structural change from the image DiT you already know: <strong>attention now spans <em>across frames</em></strong>, not just within a single image — that cross-frame attention is what lets the model keep motion and identity coherent over time. Three ways to inject conditioning — and you'll see all three in the papers ahead:</p>
+      <ul>
+        <li><strong>adaLN</strong> — the timestep and a global vector (e.g. an <em>action</em>) modulate each block's normalization via learned scale/shift. Cheap and strong.</li>
+        <li><strong>Cross-attention</strong> — tokens attend to a conditioning sequence: text embeddings, or per-frame action tokens (how Matrix-Game injects keyboard input).</li>
+        <li><strong>In-context concatenation</strong> — append condition tokens (a reference image, past frames, <em>memory</em>) into the sequence so self-attention handles them. This is how the memory papers in Part II feed the past back in.</li>
+      </ul>
+
+      <figure class="diagram"><pre>  pixels ──[3D-VAE encode]──► latent tokens ──[patchify]──► spacetime patches
+                                                                   │
+                                           text / action / memory ─┤ (adaLN · cross-attn · in-context)
+                                                                   ▼
+                                                        ┌──────────────────┐
+                                                        │  Diffusion /      │   flow-matching
+                                                        │  flow Transformer │   velocity v_θ(x,t)
+                                                        └──────────────────┘
+                                                                   │  (solve ODE, many steps)
+                                                                   ▼
+                                               clean latent ──[3D-VAE decode]──► pixels</pre>
+        <figcaption>The generative stack. Lesson 3 attacks the two weak points: "many steps" (too slow) and the fact that this clip is generated all at once (not interactive).</figcaption>
+      </figure>
+
+      <div class="takeaway"><div class="h">Key takeaways</div>
+        <ul>
+          <li>Modern video models train a <strong>flow-matching</strong> objective (a straighter cousin of diffusion) for fewer, faster sampling steps.</li>
+          <li>They generate in a <strong>compressed causal-3D-VAE latent</strong> (~1000× smaller), never raw pixels.</li>
+          <li>The backbone is a <strong>DiT</strong>; conditioning enters via adaLN, cross-attention, or in-context tokens.</li>
+        </ul>
+      </div>
+      <p class="bridge">This stack has two problems for an interactive world: it is slow, and it generates a whole clip at once. Fixing both is Lesson 3 — and the fix is what creates drift.</p>
+    </section>
+
+    <!-- Lesson 3 -->
+    <section class="lesson" id="l3">
+      <div class="lhead"><span class="lnum">03</span><h3>Speed, causality, and the birth of drift</h3></div>
+      <div class="obj"><b>In this lesson</b>How models are made fast (distillation), how a clip-at-once model is turned into a frame-by-frame interactive one (autoregression), and why that very conversion is what makes worlds drift.</div>
+
+      <h4><span class="mk">3.1</span>Making it fast: distillation to a few steps</h4>
+      <p>A base flow/diffusion model needs ~25–50 network evaluations per sample — fatal for real-time video. <strong>Distillation</strong> trains a <em>student</em> network to match the teacher's output in just <strong>1–4 steps</strong>. The main techniques, in rough order of modern use:</p>
+      <ul>
+        <li><strong>Progressive distillation</strong> — repeatedly halve the step count; each student learns to take one step equal to two teacher steps.</li>
+        <li><strong>Consistency models</strong> — train the network so <em>any</em> point on an ODE trajectory maps straight to its endpoint, enabling one-step jumps.</li>
+        <li><strong>Distribution Matching Distillation (DMD / DMD2)</strong> — the current workhorse, and a name you'll see throughout Part II. Instead of matching trajectories point-by-point, it makes the <em>distribution</em> of the student's few-step outputs match the teacher's, via a score-based (KL-type) gradient — plus, in DMD2, an adversarial GAN loss and two-time-scale updates for stability. It reaches teacher quality at 1–4 steps.</li>
+      </ul>
+      <p>On top of fewer steps, systems stack <strong>quantization</strong> (INT8/FP8), <strong>caching</strong> (reuse features across steps/frames), and <strong>efficient attention</strong> (FlashAttention, sliding windows). Together these turn a 50-step offline model into one that renders frames in real time.</p>
+
+      <h4><span class="mk">3.2</span>Making it interactive: from bidirectional to autoregressive</h4>
+      <p>A standard text-to-video DiT is <strong>bidirectional</strong>: it denoises a whole fixed-length clip at once, every frame attending to every other frame. Wonderful quality — but you must decide the length up front, and you cannot react to a user mid-stream. An interactive world needs the opposite: <strong>infinite, frame-by-frame, input-responsive</strong> generation. So the model must become <strong>autoregressive and causal</strong>. The key ingredients:</p>
+      <ul>
+        <li><strong>Causal attention masking</strong> — each frame attends only to the <em>past</em>, exactly like a decoder language model. This is what lets you extend forever.</li>
+        <li><strong>Next-frame / next-chunk prediction</strong> — generate the next frame conditioned on prior frames, then slide forward.</li>
+        <li><strong>Diffusion Forcing</strong> (<a href="https://arxiv.org/abs/2407.01392">Chen et al., 2024</a>) — the pivotal trick: train with <em>independent noise levels per frame</em>. A clean frame is context; a fully-noised frame is "to be generated." This unifies next-token prediction with sequence diffusion and enables stable long rollouts.</li>
+        <li><strong>KV caching</strong> — past frames' keys/values are cached so each new frame costs roughly constant compute (the same trick that makes LLM decoding fast).</li>
+        <li><strong>Attention / frame sinks</strong> — a few anchor frames kept permanently in context to stabilize long rollouts.</li>
+      </ul>
+
+      <div class="primer"><div class="h">◆ Primer — Diffusion Forcing (the trick that makes video autoregressive)</div>
+        <p>In ordinary image or video diffusion, <em>every</em> frame in a clip shares <strong>one noise level</strong> — you denoise them all together, from pure noise to clean. <strong>Diffusion Forcing changes training so each frame carries its own, independent noise level.</strong> Now a single trained network handles a whole spectrum at once: a frame left at noise <code>0</code> is <em>clean context</em> the model conditions on; a fully-noised frame is one <em>to generate</em>; partially-noised frames are partly-known.</p>
+        <p>That one change unifies two modes in the same model — (a) denoise a fresh clip, and (b) <em>extend</em> a sequence by holding the past frames at noise <code>0</code> and generating the future — because "clean past + noisy future" is simply a particular per-frame noise pattern. This is exactly why it underlies the autoregressive, memory, and self-rollout methods all through Part II; several papers (WorldMem, Self-Forcing) are built directly on it.</p>
+      </div>
+      <p>And interactivity itself enters through the same conditioning channels from Lesson 2: a <strong>discrete action</strong> (keyboard) becomes an embedding via cross-attention or adaLN; a <strong>continuous action</strong> (mouse, 6-DoF camera pose — <em>6 degrees of freedom</em>: 3 numbers for position + 3 for orientation) becomes a vector, sometimes folded into positional encodings; <strong>text</strong> conditions via cross-attention. When no action labels exist (Genie), a <em>Latent Action Model</em> infers the action between frames unsupervised.</p>
+
+      <h4><span class="mk">3.3</span>Why this creates drift — the central villain of Part II</h4>
+      <p>Here is the crucial subtlety. During training, each frame is usually conditioned on the <strong>ground-truth</strong> past (called <em>teacher forcing</em>). But at inference, the model must condition on its <strong>own, imperfect</strong> generated past. The training distribution and the inference distribution are different — this is the <strong>exposure bias</strong> or <strong>train–test gap</strong>. A small error in one frame becomes the input to the next, which makes a slightly larger error, which... compounds. Over a long rollout the world visibly melts: over-saturation, loss of structure, forgotten geometry.</p>
+      <figure class="diagram"><pre>  TRAINING (teacher forcing)      INFERENCE (autoregressive)
+  frame_t ← GROUND TRUTH past     frame_t ← MODEL'S OWN past
+         clean, in-distribution          slightly wrong
+                                                 │ feeds next frame
+                                                 ▼
+                                          error accumulates ──► DRIFT</pre>
+        <figcaption>The exposure-bias gap. Every method in Part II is, at heart, a way to close it or to anchor against it.</figcaption>
+      </figure>
+      <div class="takeaway"><div class="h">Key takeaways</div>
+        <ul>
+          <li><strong>Distillation</strong> (esp. DMD2) compresses 25–50 steps to 1–4, the core of real-time speed.</li>
+          <li>Interactivity requires an <strong>autoregressive, causal</strong> model: next-frame prediction, Diffusion Forcing, KV cache, frame sinks.</li>
+          <li>Training on ground-truth history but inferring on its own outputs creates <strong>exposure bias → drift</strong>. Hold onto this; it drives all of Part II.</li>
+        </ul>
+      </div>
+      <p class="bridge">Before we fix drift, we need to be able to <em>see</em> it — and to measure physics too. Lesson 4 is the measurement toolkit.</p>
+    </section>
+
+    <!-- Lesson 4 -->
+    <section class="lesson" id="l4">
+      <div class="lhead"><span class="lnum">04</span><h3>How we measure success</h3></div>
+      <div class="obj"><b>In this lesson</b>The metrics that matter for each track, why the obvious ones (FVD, FID) are misleading, and how the field's benchmarks are actually constructed. You'll read every results section in this course through this lens.</div>
+
+      <h4><span class="mk">4.1</span>Why the obvious metrics fail</h4>
+      <p>The classic video metrics all measure one thing: <em>visual plausibility</em>. <strong>FVD</strong> (Fréchet Video Distance) embeds real and generated clips with a pretrained video network and compares the two feature <em>distributions</em> — a population-level realism score, blind to whether any <em>specific</em> clip stays consistent or obeys physics. <strong>FID</strong> does the same per frame (appearance only). <strong>CLIPScore</strong> measures text–image alignment (are the named objects present?) but says nothing about whether their motion is coherent. The decisive empirical fact, which we'll keep meeting, is that <strong>these scores are nearly uncorrelated with physical correctness</strong> — so they can never stand in for the targeted metrics below.</p>
+
+      <h4><span class="mk">4.2</span>Measuring consistency (Track A)</h4>
+      <ul>
+        <li><strong>Subject &amp; background consistency</strong> (VBench) — cosine similarity of DINO features (subject) and CLIP features (background) across frames; rewards a stable identity and scene. <em>(DINO and CLIP are pretrained vision backbones used here as feature extractors: DINO features track object identity, CLIP features track overall scene appearance — high frame-to-frame similarity means the thing didn't morph.)</em></li>
+        <li><strong>Temporal flickering &amp; motion smoothness</strong> — frame-to-frame difference in static regions, and reconstruction error under a frame-interpolation model. Always co-reported with <strong>dynamic degree</strong> (optical-flow magnitude) — otherwise you can "win" consistency by generating a nearly still clip.</li>
+        <li><strong>Warping error</strong> — estimate optical flow, warp frame <em>t</em> to <em>t+1</em>, and measure the mismatch (occlusion-masked). Low = temporally coherent pixels.</li>
+        <li><strong>Multi-view / 3D consistency</strong> — for camera-controllable models: SIFT+RANSAC correspondences, relative pose, and <strong>reprojection error</strong> (VBench-2.0). Is the same 3D structure rendered consistently from different viewpoints?</li>
+        <li><strong>Revisit / loop-closure consistency</strong> — the memory test: drive away from a place and back, match the same-location frames, and compare the regenerated view to the original with <strong>PSNR / LPIPS / SSIM</strong>. This is exactly how Lessons 7–8 are scored.</li>
+        <li><strong>Long-horizon drift</strong> — not one number but a <em>curve</em>: quality vs. frame index, exposing accumulation past the context window.</li>
+      </ul>
+
+      <div class="primer"><div class="h">◆ Primer — optical flow</div>
+        <p><strong>Optical flow</strong> is the per-pixel map of motion between two consecutive frames: for each pixel, a 2-D vector saying where it moved to in the next frame. Off-the-shelf networks (e.g. RAFT) estimate it. It appears <em>twice</em> in this course, so it's worth knowing now.</p>
+        <p><strong>As a metric</strong> (this lesson): warp frame <em>t</em> forward by its flow to predict frame <em>t</em>+1 and measure the mismatch (that's <em>warping error</em>); and take the average flow magnitude as the <em>dynamic degree</em> — how much is actually moving. This is why consistency scores must always be read alongside dynamic degree: a nearly-still clip trivially "wins" consistency by having nothing move.</p>
+        <p><strong>As a control signal</strong> (Part III): a generator can be <em>conditioned on a flow field</em>, so you can compute the motion you want — even from a physics simulator — and force the video to follow it. NewtonGen (L12) and PSIVG (L13) are built entirely on this second use.</p>
+      </div>
+      <p>The headline benchmarks: <strong>VBench</strong> → <strong>VBench-2.0</strong> (adds "intrinsic faithfulness": multi-view, physics, commonsense), and <strong>WorldScore</strong>, whose <em>Static</em> score is the most on-target measure of cross-view spatial coherence under camera motion.</p>
+
+      <h4><span class="mk">4.3</span>Measuring physical faithfulness (Track B)</h4>
+      <ul>
+        <li><strong>Human evaluation</strong> — VideoPhy / <strong>VideoPhy-2</strong> rate each clip on <em>Semantic Adherence</em> (depicts the prompt) and <em>Physical Commonsense</em> (obeys physics); the headline <strong>joint score</strong> is the fraction scoring high on both.</li>
+        <li><strong>Automatic judges</strong> — fine-tuned VLMs that predict those human labels (VideoCon-Physics), and hierarchical judges like <strong>PhyGenEval</strong> (single-frame question → multi-frame event-order check → video naturalness).</li>
+        <li><strong>Prediction-based scoring</strong> — <strong>Physics-IQ</strong> conditions on the first real frames of a scene and asks the model to <em>predict the continuation</em>, scoring the prediction against the true future via IoU of where motion happens and MSE in action regions. This is a stronger test than text-to-video because there is a ground-truth future.</li>
+        <li><strong>Counterfactual probes (2026)</strong> — the Flip Test, CRONOS, Principia apply a tiny intervention that <em>must</em> change the outcome and check whether the model's prediction changes, testing <em>causal</em> understanding rather than surface correlation.</li>
+      </ul>
+      <p>The grim numbers you'll keep seeing: on commonsense benchmarks, the best models reach only <strong>~20–33%</strong> joint physical+semantic success; conservation laws (mass, momentum) are the weakest. Watch for a <strong>best-of-N caveat</strong> — some high scores (e.g. Physics-IQ mid-60s) come from selecting the best of many samples, not single-shot ability.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Benchmark</th><th>Track</th><th>What it scores</th><th>SOTA signal</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://arxiv.org/abs/2504.00983">WorldScore</a></td><td>Consistency</td><td>Camera-move spatial stability (Static) + motion (Dynamic)</td><td class="sc s-warn">~78 static</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2503.21755">VBench-2.0</a></td><td>Consistency</td><td>Intrinsic faithfulness: multi-view, physics, commonsense</td><td class="sc s-warn">&lt;67% total</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2501.09038">Physics-IQ</a></td><td>Physics</td><td>Predict the physically-correct continuation</td><td class="sc s-bad">10–23% i2v</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2503.06800">VideoPhy-2</a></td><td>Physics</td><td>Human SA + PC, joint score</td><td class="sc s-bad">~22% hard</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2502.20694">WorldModelBench</a></td><td>Both</td><td>VLM judge: instruction + commonsense + physics</td><td class="sc s-warn">~61% task</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">4.4</span>The 2026 benchmark wave — what to measure against now</h4>
+      <p>The benchmarks above (VBench-2.0, WorldScore, VideoPhy-2, Physics-IQ) framed 2024–25. Through 2026 a second generation arrived that is sharper on the two things this course cares about — <em>3-D / revisit consistency</em> and <em>causal, concept-isolated physics</em>. These are the right targets to measure the project's work against; all arXiv IDs below were fetched and confirmed to resolve.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Benchmark</th><th>Track</th><th>What's new vs the 2024–25 set</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://arxiv.org/abs/2610.20693">Orbia</a></td><td>Consistency</td><td>"Do generated videos form a consistent 3-D world?" — scores input-preservation + <em>revisit persistence</em> + 3-D self-consistency across 27 models. Fills the course's gap in dedicated consistency evaluation.</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2601.21282">WorldBench</a></td><td>Physics</td><td>Isolates <em>individual</em> physics concepts (object permanence → friction coefficients), disentangling what aggregate scores blur together.</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2608.05948">GAUGE</a></td><td>Physics</td><td>Measurement-grounded; scores physics <em>engines and generators</em> jointly on 22 task families — finds none uniformly faithful.</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2607.16401">Apple-π</a></td><td>Physics</td><td>Reasoning-grounded (Perception → Formulation → Deduction), not just plausibility; best model only 0.473.</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2611.24419">PhysResponse</a></td><td>Physics</td><td>Controlled interventions: when you change gravity or friction, does the model's output respond correctly? Recovers effective parameters from video.</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2610.42002">GeoFlip</a></td><td>Physics</td><td>Geometry-sensitive counterfactuals (does a geometry change flip the outcome?); best event-correctness just 27.98%.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="vflag">⚠ These are 2026 releases; the arXiv IDs were verified to resolve, but confirm final numbers against the published PDFs before citing in print.</p>
+
+      <div class="takeaway"><div class="h">Key takeaways</div>
+        <ul>
+          <li>Never argue consistency or physics from FVD/FID/CLIP — they measure looks, which is <em>uncorrelated</em> with both.</li>
+          <li>Consistency: subject/background consistency + <em>dynamic degree</em>, warp error, multi-view reprojection, revisit PSNR/LPIPS, drift curves.</li>
+          <li>Physics: human SA/PC (VideoPhy-2), prediction scoring (Physics-IQ), and 2026 counterfactual probes. SOTA is still ~20–33% — watch for best-of-N.</li>
+        </ul>
+      </div>
+      <p class="bridge">You now have the overview (L1–L4). Before the two research tracks, Part&nbsp;I·B opens the machine for real — the actual architecture, how it's trained, how you condition it, and how a video model becomes a world model.</p>
+    </section>
+
+    <!-- ========================= PART I·B ========================= -->
+    <div class="part">
+      <div class="pk">Part I·B</div>
+      <h2>The Machinery, in Depth</h2>
+      <p>Lessons 1–4 gave the map; these four open the engine with real numbers and real code. You know image diffusion and flow matching — here is exactly how that becomes a modern <em>video</em> model (F1), how such a model is trained and what it costs (F2), how you steer it with text/camera/action (F3), and how it is converted into an interactive <em>world</em> model (F4). Running examples: <strong>Wan 2.1/2.2</strong> (Alibaba) and <strong>HunyuanVideo</strong> (Tencent).</p>
+    </div>
+
+    <!-- F1 -->
+    <section class="lesson" id="f1">
+      <div class="lhead"><span class="lnum">F1</span><h3>Anatomy of a modern video model</h3></div>
+      <div class="obj"><b>In this lesson</b>The real architecture of a current open video model, bottom to top, with actual dimensions — it's an image DiT with a time axis bolted onto every component.</div>
+      <p>One-paragraph mental model: a text-to-video model is an image DiT with three changes — (1) the autoencoder is a <strong>3-D causal VAE</strong> that compresses <em>time</em> as well as space, so a clip becomes a short stack of latent frames; (2) the transformer does <strong>full 3-D self-attention over the whole space–time token volume</strong> plus text cross-attention, with <strong>3-D RoPE</strong> positions; (3) it trains with a <strong>flow-matching / velocity</strong> objective. Everything else (adaLN timestep modulation, CFG, ~50-step ODE sampling) you already know from images.</p>
+
+      <h4><span class="mk">F1.1</span>The 3-D causal VAE — the component that makes video tractable</h4>
+      <p>This is the one genuinely video-specific piece. It compresses <em>time</em>, which is what keeps the token count sane. Wan-VAE: <strong>4× temporal, 8×8 spatial, 16 latent channels</strong> — a clip <code>(1+T)×H×W</code> becomes latents <code>(1+T/4)×H/8×W/8</code>. HunyuanVideo matches it (<code>ct=4, cs=8×8, C=16</code>). "Causal" (the <code>1+</code>) means a frame's latent never depends on future frames, which buys three things: an <em>image is just the T=0 case</em> (same encoder for images and video), you can stream/chunk arbitrarily long video with no seam, and no future leakage. Wan2.2's newer VAE pushes to <strong>4×16×16</strong> (×64), and with the DiT patchify reaches an <em>effective</em> 4×32×32 — that's what lets the 5B model make a 5-second 720p clip in under 9 minutes on one consumer GPU.</p>
+
+      <h4><span class="mk">F1.2</span>Patchify, the DiT block, and the text encoder</h4>
+      <p>After the VAE, latents are cut into tokens by a small 3-D conv (patch <code>(1,2,2)</code> — temporal 1, spatial 2×2). Net effect: a 5-second 768-px clip is ≈ <strong>76,000 tokens</strong> — that single number is why video models are expensive and why attention is the cost driver (O(76K²)). Each <strong>DiT block</strong> does, in order: <strong>full 3-D self-attention</strong> (every token attends to every token across all frames — this is what creates temporal coherence) → <strong>text cross-attention</strong> (queries = video tokens, keys/values = text) → FFN, all modulated by <strong>adaLN</strong> on the diffusion timestep, with <strong>3-D RoPE</strong> on Q/K split across (t,h,w). The text encoder is <strong>umT5</strong> (Wan, 4096-d, multilingual) or a decoder-only <strong>MLLM + CLIP</strong> (HunyuanVideo). Wan feeds text by cross-attention; HunyuanVideo concatenates text and video tokens (MMDiT-style) — the main fork between the two families.</p>
+
+      <figure class="diagram"><pre>  pixels (1+T)×H×W
+     │  3D CAUSAL VAE  (Wan: ×4 time, ×8×8 space, 16 ch)   ← compresses TIME
+     ▼
+  latents (1+T/4)×H/8×W/8  ──patchify (1,2,2)──►  ~76,000 tokens (5s @768p)
+     │
+     ▼   N× DiT blocks:
+        full 3D self-attention  (space+time)      ┐
+        text cross-attention (umT5 / MLLM)        │ adaLN(timestep) + 3D RoPE
+        FFN                                       ┘
+     │  flow-matching velocity  v = x1 − x0 ,  ~50-step Euler ODE
+     ▼
+  clean latents ──VAE decode──► video</pre>
+        <figcaption>Model sizes: Wan 1.3B / 14B (40 layers, dim 5120) / Wan2.2 A14B MoE (~27B total, ~14B active — a high-noise + a low-noise expert); HunyuanVideo ≈13B (20 dual-stream + 40 single-stream blocks, dim 3072).</figcaption>
+      </figure>
+      <div class="takeaway"><div class="h">Key takeaways</div><ul>
+        <li>The video-specific heart is the <strong>3-D causal VAE</strong> (4× time, 8×8 space, 16 ch) — it compresses time and unifies image+video.</li>
+        <li>The DiT is an image DiT with <strong>full 3-D attention</strong> + text cross-attention + 3-D RoPE; a 5-s clip ≈ 76K tokens.</li>
+        <li>Trained with <strong>flow matching</strong>; text via <strong>umT5</strong> (Wan) or <strong>MLLM+CLIP</strong> (HunyuanVideo).</li>
+      </ul></div>
+    </section>
+
+    <!-- F2 -->
+    <section class="lesson" id="f2">
+      <div class="lhead"><span class="lnum">F2</span><h3>How video models are trained — and what it costs</h3></div>
+      <div class="obj"><b>In this lesson</b>The honest logistics: data scale, the resolution curriculum, why you need many GPUs, and — crucially — the gap between <em>pretraining</em> (a big lab) and <em>finetuning</em> (what a 2–3 person team actually does).</div>
+
+      <h4><span class="mk">F2.1</span>Data, curriculum, infrastructure</h4>
+      <p><strong>Data:</strong> Wan trains on "<em>billions of images and videos</em>," ~O(1 trillion) tokens, after a pipeline that <strong>discards ~50%</strong> of the raw pool (aesthetic / NSFW / blur / motion-quality filters) and captions everything with Qwen2-VL + an internal dense captioner. HunyuanVideo curates ~5B images from a &gt;10B pool. <strong>Curriculum:</strong> both go <em>image → video</em> and <em>low-res → high-res</em> — e.g. 256px images → 192px video → 480p → 720p — training images and video jointly so per-frame fidelity doesn't rot. <strong>Infrastructure:</strong> because one 76K-token sample doesn't fit the attention memory of a single GPU, they shard each <em>sequence</em> across devices (sequence/context parallelism) — HunyuanVideo uses a 5-D parallel strategy.</p>
+
+      <h4><span class="mk">F2.2</span>One GPU or many? How much video, how long?</h4>
+      <p>This is the question you asked, answered honestly (the reports do <em>not</em> disclose exact GPU counts — figures below marked "est." are estimates):</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Phase</th><th>GPUs</th><th>Data</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td><b>Pretraining</b> (build from scratch)</td><td>Thousands of H800/H100-class <span class="mono">(est.)</span></td><td>Billions of clips · ~1T tokens</td><td>Weeks–months <span class="mono">(est.)</span></td></tr>
+          <tr><td>Calibration point: Open-Sora 2.0 (11B)</td><td>224 GPUs</td><td>—</td><td>~$200k total</td></tr>
+          <tr><td><b>Finetune — Wan 1.3B LoRA</b></td><td><b>1 GPU, 24 GB</b> (3090/4090)</td><td>Dozens–hundreds of clips</td><td>Hours</td></tr>
+          <tr><td><b>Finetune — Wan 14B LoRA</b></td><td>1 GPU, 48–80 GB (24 GB w/ fp8, slow)</td><td>Small set</td><td>Hours–days</td></tr>
+          <tr><td><b>Finetune — HunyuanVideo 13B LoRA</b></td><td>1 GPU, ~47 GB (A6000/A100)</td><td>Small set</td><td>Overnight</td></tr>
+        </tbody>
+      </table></div>
+      <p>So: <strong>pretraining is a well-funded-lab job</strong> (a cluster, weeks–months) — a small team does not do it. <strong>Finetuning is a single-GPU, few-dozen-clip, hours-to-days job</strong> via LoRA. The 1.3B Wan model is genuinely consumer-trainable on 24 GB; the 13–14B models want a rentable 48–80 GB card. <em>This is the regime every paper in Parts II–III works in — they take a released checkpoint (Wan, HunyuanVideo) and finetune/distill it.</em></p>
+      <div class="takeaway"><div class="h">Key takeaways</div><ul>
+        <li><strong>Pretraining:</strong> thousands of GPUs, billions of clips, weeks–months. Not a small team.</li>
+        <li><strong>Finetuning (LoRA):</strong> one GPU, a small dataset, hours–days — how the research papers build their world models.</li>
+      </ul></div>
+    </section>
+
+    <!-- F3 -->
+    <section class="lesson" id="f3">
+      <div class="lhead"><span class="lnum">F3</span><h3>Conditioning — how you steer it (text, camera, action)</h3></div>
+      <div class="obj"><b>In this lesson</b>The mechanics of control. Concretely: if you type "a cat enters the room," how does the model know to put a cat in? And how are camera pose and keyboard actions injected?</div>
+
+      <h4><span class="mk">F3.1</span>Text — the "a cat enters the room" walkthrough</h4>
+      <p>Trace the full path:</p>
+      <ul>
+        <li><strong>Tokenize</strong> the prompt into subword tokens.</li>
+        <li><strong>Text encoder → embeddings.</strong> A frozen encoder (umT5 for Wan; T5-XXL for SD3/PixArt) maps tokens → one contextual vector per token. These become the <em>keys/values</em>; the text stream is read-only.</li>
+        <li><strong>Cross-attention in every DiT block.</strong> Each video token (a patch at some location and frame) is a <em>query</em>; it computes attention over the text tokens and pulls in a weighted sum of their <em>values</em>.</li>
+        <li><strong>How "cat" lands in a region.</strong> There is no hard-coded map. Through large-scale training, patches that should depict a cat learn to produce queries aligned with the "cat" key, so they attend to it and absorb its value — which conditions their denoising toward cat-shaped structure. Self-attention coordinates neighboring patches so the cat is coherent and consistent across frames; "enters" biases the <em>motion</em> across the time axis.</li>
+        <li><strong>Classifier-free guidance.</strong> Train with the prompt dropped some fraction of the time, then at inference push away from the unconditional prediction: <code>ε = ε_uncond + s·(ε_cond − ε_uncond)</code> (s≈5–7) — this is what <em>sharpens</em> adherence so the cat actually shows up.</li>
+      </ul>
+
+      <h4><span class="mk">F3.2</span>Camera and action</h4>
+      <p><strong>Camera.</strong> A pose = rotation R + translation t (+ intrinsics K). Two standard injections: <strong>Plücker ray embeddings</strong> — turn the camera into a per-pixel 6-D ray <code>(o×d, d)</code>, giving a dense H×W×6 map aligned with the tokens (CameraCtrl, VD3D); or <strong>PRoPE</strong> — inject the full projection matrix as a <em>relative positional encoding inside attention</em> (like RoPE for cameras). Plücker = camera as an <em>input channel</em>; PRoPE = camera as a <em>bias in the attention dot-product</em>.</p>
+      <p><strong>Action (keyboard/mouse/robot).</strong> Discrete keys → a learned embedding, injected either as a cross-attention token (GameNGen literally replaces the text stream with the action sequence) or via <strong>adaLN</strong> modulation (Oasis). Continuous actions (mouse Δ, 6-DoF, robot deltas) → a vector through an MLP, added per-frame. And when you have video but <em>no</em> action labels, a <strong>Latent Action Model</strong> (Genie) infers the action between frames unsupervised with a tiny VQ codebook (8 codes) — at inference a human supplies one of the 8 codes to drive the world.</p>
+      <p class="vflag">Unifying idea: text, camera, and action all reuse the same three channels — <em>cross-attention</em>, <em>adaLN/additive modulation</em>, and <em>spatially-aligned maps / positional encodings</em> — and the same <em>CFG</em> operator sharpens adherence whether the condition is a prompt or a control input.</p>
+      <div class="takeaway"><div class="h">Key takeaways</div><ul>
+        <li>Text works by <strong>cross-attention</strong>: video-token queries pull in the value of the "cat" token; CFG sharpens it.</li>
+        <li>Camera = <strong>Plücker map</strong> or <strong>PRoPE</strong>; action = embedding via <strong>adaLN/cross-attention</strong>; unlabeled → <strong>latent action model</strong>.</li>
+      </ul></div>
+    </section>
+
+    <!-- F4 -->
+    <section class="lesson" id="f4">
+      <div class="lhead"><span class="lnum">F4</span><h3>From video model to world model — Vid2World</h3></div>
+      <div class="obj"><b>In this lesson</b>The actual conversion: how a passive, bidirectional video model becomes an interactive, causal, action-conditioned world model — explained via the canonical paper, Vid2World.</div>
+      <div class="paperbar"><span class="pp"><b>Vid2World</b></span><span class="pp">Tsinghua (thuml)</span><span class="pp">ICLR 2026</span><a class="link" href="https://arxiv.org/abs/2505.14357">arXiv 2505.14357 →</a></div>
+      <p>A pretrained video model is a great <em>prior</em> but is <strong>full-sequence and bidirectional</strong>: it denoises all frames at once, each frame attends to the future, and all frames share one noise level. A world model needs the opposite — frame <em>t</em> from the past only, with a user action each step. Vid2World converts it with two moves, keeping the pretrained weights.</p>
+
+      <h4><span class="mk">F4.1</span>Causalization (architecture)</h4>
+      <ul>
+        <li><strong>Temporal attention → causal mask.</strong> Just apply a lower-triangular mask so frame <em>t</em> attends only to ≤ <em>t</em>. Attention is length-adaptive, so this needs <strong>no parameter changes</strong> — the pretrained Q/K/V weights are reused.</li>
+        <li><strong>Temporal convs → "mixed weight transfer."</strong> Pretrained temporal convs are <em>centered</em> (taps for t−1, t, t+1). A causal conv may only look ≤ t. Naively shifting the weights misaligns them and damages features; instead, keep past/current taps in place and initialize the now-forbidden future taps to the <strong>mean</strong> of the kernel: <code>w'ᵢ = w_{i−⌊m/2⌋}</code> if i≥⌊m/2⌋ else <code>μ = mean(w)</code>. Ablation: removing this worsens FVD 22.1 → 27.9.</li>
+      </ul>
+
+      <h4><span class="mk">F4.2</span>Diffusion Forcing + action guidance (training)</h4>
+      <p><strong>Diffusion Forcing</strong> — train with an <em>independent noise level per frame</em>, so "clean past + noisy future" (exactly autoregressive rollout) is in-distribution:</p>
+      <div class="eq"><span class="en">per-frame-noise loss</span>L(θ) = E_{k,ε,x0} ‖ εᵏ − ε_θ(xᵏ, k) ‖²   <span class="ec">each frame t gets its own kₜ ~ U[0,K]</span></div>
+      <p><strong>Causal action guidance</strong> — each action is encoded by an MLP and <em>added at its frame position</em>; train with action-dropout (p=0.2) so the model learns action-conditional and -unconditional distributions, then apply CFG on the <em>action</em> at inference:</p>
+      <div class="eq"><span class="en">action CFG</span>ε_guided = (1+λ)·ε_cond − λ·ε_uncond   <span class="ec">ε_uncond drops only the current action → amplifies the action's effect</span></div>
+      <div class="codeblock"><div class="cap">The conversion, in one loop</div><pre>for t in rollout:
+    history = clean_latents[:t]                 # kt = 0  (clean past, context)
+    x_t     = noise                             # kt = K  (frame to generate)
+    a_emb   = action_mlp(action[t])             # per-frame action embedding
+    # causal mask on temporal attention; mixed-weight-transfer causal convs
+    frame_t = denoise(history, x_t, a_emb,      # conditions on PAST only
+                      guidance=action_cfg)      # CFG amplifies the action
+    clean_latents.append(frame_t)               # becomes context for t+1</pre></div>
+      <h4><span class="mk">F4.3</span>The general toolkit + results</h4>
+      <p>Vid2World draws on the field-wide primitives you met in L3: <strong>causal masking</strong> (order), <strong>Diffusion Forcing</strong> (clean-past/noisy-future), <strong>autoregressive rollout</strong> (interactivity), <strong>KV cache + Self-Forcing</strong> (speed + no drift), and <strong>frame sinks</strong> (long-horizon stability). Results: on RT-1 robot manipulation <strong>FVD 21.0</strong> (vs 237.6 base, 24.2 action-finetune); on CS:GO <strong>FVD 102.6 / FID 19.8</strong> (vs DIAMOND-HQ 562 / 87). Cost of the conversion: full 100k-step training in <strong>&lt;7 days on 4×A100</strong> — cheap relative to pretraining the prior.</p>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>Converting a video model into a world model = <strong>causal masking</strong> (free) + <strong>mixed-weight-transfer causal convs</strong> + <strong>Diffusion Forcing</strong> (per-frame noise) + <strong>per-frame action injection with CFG</strong>. The expensive pretrained prior is kept; only the "make it causal and controllable" wrapper is trained — in days, not months. This is the bridge the entire world-model field crosses.</p></div>
+      <p class="bridge">You now have the full machine: architecture (F1), training (F2), conditioning (F3), and the video→world conversion (F4). Part II attacks drift and forgetting; Part III, physics.</p>
+    </section>
+
+    <!-- ========================= PART II ========================= -->
+    <div class="part A">
+      <div class="pk">Part II · Track A</div>
+      <h2>Consistent Generation</h2>
+      <p>A progression. We start from the drift you met in Lesson 3 and fix it within a short clip (L5), extend the fix to minutes (L6), add memory so the world is remembered on revisit (L7), make that memory cheap and 3-D (L8), and finally assemble everything into a real-time system (L9). Each lesson resolves the previous one's limitation.</p>
+    </div>
+
+    <!-- Lesson 5 -->
+    <section class="lesson A" id="l5">
+      <div class="lhead"><span class="lnum">05</span><h3>The drift problem, solved within a clip — Self-Forcing</h3></div>
+      <div class="obj"><b>In this lesson</b>The foundational fix for exposure bias: train the model on its <em>own</em> generated frames, not ground truth. This is the method the rest of Part II builds on.</div>
+      <div class="paperbar"><span class="pp"><b>Self-Forcing</b></span><span class="pp">Adobe + UT Austin</span><span class="pp">NeurIPS 2025 · Spotlight</span><span class="pp">Jun 2025</span><a class="link" href="https://arxiv.org/abs/2506.08009">arXiv 2506.08009 →</a></div>
+      <div class="stats"><span class="stat">VBench <b>84.31</b></span><span class="stat"><b>17</b> FPS</span><span class="stat"><b>0.69s</b> latency</span><span class="stat">Wan2.1-<b>1.3B</b></span></div>
+
+      <h4><span class="mk">The problem</span></h4>
+      <p>Recall Lesson 3: autoregressive video models are trained conditioning on the ground-truth past (teacher forcing, or its noisy cousin Diffusion Forcing), but at inference they condition on their own imperfect frames. That mismatch is exposure bias, and it produces compounding drift. Previous fast models (e.g. CausVid) had sped things up but still trained against the wrong, ground-truth-conditioned distribution.</p>
+      <h4><span class="mk">The idea</span></h4>
+      <p>Close the gap by construction: <strong>during training, let the model generate the sequence autoregressively on its own outputs</strong>, then supervise the <em>whole generated sequence</em> with a distribution-matching loss. The model is trained on exactly the kind of imperfect self-generated context it will face at test time, so it learns to keep that context from degrading.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>The base model is Wan2.1-T2V-1.3B — a flow-matching DiT with causal 3D-VAE latents — turned into a 4-step generator. In training, the model <strong>self-rolls</strong> the full video with KV caching (chunk-wise, 3 latent frames at a time), so each frame conditions on self-generated history. The loss is a <strong>video-level distribution-matching</strong> objective over the completed sequence, available in three interchangeable forms — <strong>DMD, SiD, or GAN</strong> (SiD, <em>Score Identity Distillation</em>, is another distribution-matching distiller in the DMD family from §3.1) (the DMD/SiD versions are <em>data-free</em>: they distill a pretrained teacher with no video dataset). To avoid backpropagating through the entire denoising chain, gradients flow through only the <em>final</em> denoising step, with a random step sampled each iteration so all steps still get supervised. At inference, a rolling KV cache lets it stream indefinitely.</p>
+      <h4><span class="mk">What they found</span></h4>
+      <p>Chunk-wise Self-Forcing reaches <strong>VBench 84.31 — the highest of all compared models</strong> — while streaming at 17 FPS with 0.69s first-frame latency. For contrast, the full Wan2.1 scores about the same (84.26) but at 0.78 FPS with 103-second latency — roughly 150× slower. It beats CausVid (81.20), MAGI-1 (79.18), and LTX (80.0), and wins user studies. The decisive ablation: baselines <em>collapse</em> when moving from chunk-wise to the harder frame-wise setting (Diffusion Forcing drops to 77.24 because of more unrolling steps), whereas Self-Forcing holds at 84.26 — direct evidence that training on your own rollout is what buys stability.</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Eliminates drift within the training horizon; real-time with sub-second latency; data-free distillation; counter-intuitively <em>faster</em> to train than teacher forcing.</div>
+        <div class="pcbox con"><div class="h">Limitation (sets up L6)</div>Quality degrades when generating <em>substantially longer than the training context</em> — the teacher was only trained on ~5-second clips, so beyond that there is no supervision.</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>The canonical drift fix: <strong>train on your own generated frames with a distribution-matching loss</strong>. Nearly every 2026 consistency method inherits this idea — but it is capped at the teacher's short horizon.</p></div>
+      <p class="bridge">That horizon cap is precisely what Lesson 6 removes.</p>
+    </section>
+
+    <!-- Lesson 6 -->
+    <section class="lesson A" id="l6">
+      <div class="lhead"><span class="lnum">06</span><h3>Scaling drift-free generation to minutes — Self-Forcing++</h3></div>
+      <div class="obj"><b>In this lesson</b>How to push a short-horizon model ~20× past its teacher — to minutes — without any long-video teacher or dataset, by supervising on the model's own drifted rollouts.</div>
+      <div class="paperbar"><span class="pp"><b>Self-Forcing++</b></span><span class="pp">UCLA + ByteDance Seed</span><span class="pp">ICLR 2026</span><span class="pp">Oct 2025</span><a class="link" href="https://arxiv.org/abs/2510.02283">arXiv 2510.02283 →</a></div>
+      <div class="stats"><span class="stat">up to <b>4m15s</b></span><span class="stat">VisStab <b>84.2</b> vs 32.0</span><span class="stat"><b>10</b> FPS</span></div>
+      <h4><span class="mk">The problem</span></h4>
+      <p>Self-Forcing can only teach the student across states its <em>teacher</em> understands, and the bidirectional teacher was trained on ~5-second clips. Past that horizon the student enters error-accumulated states no one ever supervised, and it collapses — drift, over-exposure, quality loss. The obvious fix, a long-video teacher, cannot exist, because the teacher itself can't make coherent minute-scale video.</p>
+      <h4><span class="mk">The idea</span></h4>
+      <p>A sharp realization: <strong>you don't need a teacher that can generate long videos — only one that can correctly denoise any short window, including a corrupted one.</strong> So let the student roll out a <em>long</em> sequence, then repeatedly grab short windows from the <em>drifted, late</em> part of its own rollout and have the teacher pull them back toward realism.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>Two mechanisms. <strong>Extended DMD</strong>: roll out N frames where N far exceeds the teacher horizon T, uniformly sample a length-K window (≈T) from anywhere in that long rollout, and apply the DMD gradient only within that window. Because the windows are drawn from late, error-accumulated regions, the teacher is constantly asked to correct degraded states — teaching drift correction without ever seeing long ground-truth video. <strong>Backward Noise Initialization</strong>: build those late-window training states by re-noising the student's own clean frames along the diffusion schedule (rather than starting from fresh Gaussian noise), so the re-injected context stays temporally aligned at window boundaries. A rolling KV cache (21-frame window) makes long rollouts tractable in both training and inference.</p>
+      <h4><span class="mk">What they found</span></h4>
+      <p>Built on Wan2.1-1.3B, it streams 480p at ~10 FPS on a single RTX 4090 and generates up to <strong>4 minutes 15 seconds</strong> — "more than 50× longer" than the baseline — before hitting a position-embedding/VAE-memory ceiling. At the 100-second mark the gap is stark: visual stability <strong>84.2 vs. Self-Forcing's 32.0</strong> and CausVid's 39.2; dynamic degree 54.1 vs. 26.4; text alignment 26.0 vs. 22.0. (They even introduce a VLM-based "Visual Stability" metric because standard VBench is biased toward over-exposed, degraded frames and can flatter a failing long video.)</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>No long-video teacher or dataset needed; principled drift correction from self-generated supervision; real-time on consumer hardware.</div>
+        <div class="pcbox con"><div class="h">Limitation</div>A hard ~4-minute ceiling (position embeddings / VAE memory), not true open-endedness; still 1.3B/480p; relies on the teacher generalizing to out-of-distribution drifted states.</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>2026's big unlock on drift: supervise the model on <em>its own long, error-accumulated rollouts</em>. Horizons jumped from seconds to minutes — but notice this still only keeps the picture <em>stable</em>; it does not make the world <em>remembered</em>.</p></div>
+      <div class="update"><div class="h">◆ 2026 update — the real-time long-video family</div>
+        <p>Self-Forcing++ sits in a fast-growing cluster of autoregressive real-time long-video methods, all negotiating the same speed-vs-memory tension. <a href="https://arxiv.org/abs/2509.25161">Rolling Forcing</a> (ICLR 2026) and <strong>LongLive</strong> (ICLR 2026, NVIDIA/MIT — KV-recache + a frame-level <em>attention sink</em>) push multi-minute single-GPU streaming. Most relevant to Part II is <a href="https://arxiv.org/abs/2512.14614">WorldPlay</a> (ICML 2026, Tencent): its "Context Forcing" distillation reaches real time <em>without erasing long-range memory</em> — a direct counterpoint to the horizon/memory limits above.</p>
+      </div>
+      <p class="bridge">Stability ≠ memory. A model can stay crisp yet still invent a new room when you turn around. Lesson 7 adds memory.</p>
+    </section>
+
+    <!-- Lesson 7 -->
+    <section class="lesson A" id="l7">
+      <div class="lhead"><span class="lnum">07</span><h3>Remembering the world — WorldMem</h3></div>
+      <div class="obj"><b>In this lesson</b>The second consistency failure — forgetting on revisit — and the canonical fix: an explicit memory bank of past frames with their camera poses, retrieved by geometry.</div>
+      <div class="paperbar"><span class="pp"><b>WorldMem</b></span><span class="pp">S-Lab, NTU</span><span class="pp">NeurIPS 2025</span><span class="pp">Apr 2025</span><a class="link" href="https://arxiv.org/abs/2504.12369">arXiv 2504.12369 →</a></div>
+      <div class="stats"><span class="stat">revisit PSNR <b>23.98</b> vs 17.32</span><span class="stat">rFID <b>15.37</b> vs 51.28</span><span class="stat">on <b>Oasis</b></span></div>
+      <h4><span class="mk">The problem</span></h4>
+      <p>An interactive model generates from a <em>short</em> sliding context window — say the last 8 frames. Turn the camera away from a location for longer than that, and the location falls out of context entirely. When you turn back, the model has no record of it and simply re-hallucinates a new version. Geometry, objects, and any edits you made are forgotten. This is distinct from drift: the picture can be perfectly crisp and still be <em>wrong</em> because it forgot.</p>
+      <h4><span class="mk">The idea</span></h4>
+      <p>Give the model an explicit, external <strong>memory bank</strong>, and when generating a new frame, <em>retrieve</em> the stored past frames that overlap the current viewpoint and let the model attend to them. Memory indexed by <em>geometry</em>, not just recency.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>The backbone is a conditional DiT trained with Diffusion Forcing, built on <strong>Oasis</strong> for Minecraft worlds. Each <strong>memory unit</strong> stores a VAE frame latent plus its 5-D camera pose (x, y, z, pitch, yaw) and a timestamp. For a new frame, <strong>retrieval</strong> is a greedy matching that scores candidates by confidence <code>α = o·w_o − d·w_t</code>, where <em>o</em> is field-of-view overlap (estimated by Monte-Carlo sampling points in a radius) and <em>d</em> is timestamp distance; a similarity filter drops near-duplicates. The retrieved memory is fused via <strong>cross-attention</strong> (queries from the current frame, keys/values from memory), with camera geometry encoded as <strong>Plücker embeddings</strong> taken <em>relative</em> to the current view and timestamps added sinusoidally — so the model knows <em>where</em> and <em>when</em> each memory was seen.</p>
+
+      <div class="primer"><div class="h">◆ Primer — camera pose &amp; Plücker embeddings</div>
+        <p>To remember a place, a model must know <em>where it was looking</em>. A <strong>camera pose</strong> is the camera's position <code>(x, y, z)</code> plus its orientation (here <em>pitch</em> and <em>yaw</em> — the 5-D pose WorldMem stores; a full pose adds <em>roll</em>, giving the "6-DoF" from Lesson 3). A <strong>relative</strong> pose expresses a stored memory's camera <em>in the current camera's frame</em> — what matters is where that memory sits relative to where you are <em>now</em>, which is why relative poses beat absolute ones in the ablation.</p>
+        <p>A <strong>Plücker embedding</strong> is how you hand that geometry to a transformer as an <em>image-shaped</em> feature: for every pixel it encodes the 3-D <em>ray</em> that pixel looks along (a direction vector plus a "moment" vector that pins the ray in space). Feeding these as extra channels lets attention reason <em>geometrically</em> — matching which memory pixels correspond to which current-view pixels. The same camera-pose and Plücker tools return in WorldCrafter (L8) and Matrix-Game (L9).</p>
+      </div>
+      <h4><span class="mk">What they found</span></h4>
+      <p>The headline test generates 100 future frames with 600 frames of memory — i.e., far beyond the context window. With memory, revisit PSNR is <strong>23.98 vs. 17.32</strong> without, LPIPS <strong>0.1429 vs. 0.4376</strong>, and reconstruction-FID <strong>15.37 vs. 51.28</strong> — a large, unambiguous consistency gain. Ablations confirm every piece: <em>relative</em> Plücker poses beat absolute, geometry-scored retrieval beats random (rFID 15.37 vs. 47.35), timestamps disambiguate the same place at different times, and 8 memory frames is the sweet spot.</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Explicit, interpretable memory; strong revisit consistency over long rollouts; reproduces persistent edits; plugs onto an existing Oasis-style backbone.</div>
+        <div class="pcbox con"><div class="h">Limitation (sets up L8)</div>It stores raw RGB/latent frames, so memory grows <em>linearly</em> with horizon (600 frames ≈ 21 MB) and overlap-based retrieval misses occluded content. Too costly for unbounded, real-time worlds.</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>Consistency has two halves: <strong>don't drift</strong> (L5–6) and <strong>don't forget</strong> (L7). WorldMem is the canonical "don't forget" recipe — geometry-indexed retrieval of an explicit frame memory — but explicit memory is expensive.</p></div>
+      <p class="bridge">Making memory cheap — and 3-D — is the dominant story of 2026. Lesson 8.</p>
+    </section>
+
+    <!-- Lesson 8 -->
+    <section class="lesson A" id="l8">
+      <div class="lhead"><span class="lnum">08</span><h3>Cheaper, 3-D memory — WorldCrafter &amp; MultiGen</h3></div>
+      <div class="obj"><b>In this lesson</b>The 2026 shift from storing explicit RGB frames to compact, pose-queryable <em>implicit 3-D</em> memory — constant-size and real-time-friendly — plus a related multiplayer take.</div>
+      <div class="paperbar"><span class="pp"><b>WorldCrafter</b></span><span class="pp">Tencent ARC + PKU</span><span class="pp">arXiv Sep 2026</span><a class="link" href="https://arxiv.org/abs/2609.24984">arXiv 2609.24984 →</a></div>
+      <div class="stats"><span class="stat">revisit PSNR <b>18.02</b> vs 14.05</span><span class="stat">LPIPS <b>0.255</b> vs 0.487</span><span class="stat">constant-size memory</span></div>
+      <h4><span class="mk">The problem</span></h4>
+      <p>WorldMem's explicit memory grows with the rollout and blows the token budget; point-cloud alternatives need accurate depth and are brittle on moving scenes. For an unbounded, real-time world you want memory whose <em>cost does not grow</em> and that encodes 3-D structure without fragile reconstruction.</p>
+      <h4><span class="mk">The idea</span></h4>
+      <p>Don't store the past explicitly at all. Learn an encoder that <strong>compresses the whole history into a small implicit representation</strong>, and let the <em>upcoming camera viewpoint</em> query it to read out just the memory tokens that view needs — a fixed-size, camera-conditioned readout.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>A memory encoder aggregates a handful of history latent frames (latest fixed as an anchor) through DINO transformer blocks plus per-frame and global attention into a compact 3-D-aware representation. A <strong>pose-guided readout</strong> then queries that representation using camera poses sampled from the <em>upcoming</em> target trajectory, emitting a <em>fixed</em> set of ~4 memory latent frames (~3,840 tokens). These are concatenated with recent history and the noisy current chunk into one sequence <code>[M; z<sup>r</sup>; z_t]</code> fed to a flow-matching video DiT — with camera conditioning applied only to the part being generated. Training proceeds in four stages (context adaptation → camera control → memory warm-up → joint), and a distilled "Fast" variant follows.</p>
+      <h4><span class="mk">What they found</span></h4>
+      <p>On a custom revisit benchmark with 528–1,648-frame trajectories, it improves revisit PSNR to <strong>18.02 vs. 14.05</strong> and LPIPS to <strong>0.255 vs. 0.487</strong>, reporting a ~48% consistency gain over the strongest of eight camera-controllable baselines. Crucially the memory is <strong>constant-size regardless of horizon</strong> — the property WorldMem lacked. Ablations confirm the implicit memory beats a context-memory variant, joint training beats a frozen encoder, and the pose-guided readout beats a pose-free one.</p>
+      <div class="vflag">⚠ Course note: several of this paper's internal component names, baselines, and its self-curated benchmark numbers were read from a 2026 preprint render and should be verified against the final PDF. The <em>concept</em> — implicit, pose-queryable, constant-size 3-D memory — is the durable takeaway.</div>
+      <h4><span class="mk">A sibling you asked about — MultiGen</span></h4>
+      <p><strong><a href="https://arxiv.org/abs/2603.06679">MultiGen: Level-Design for Editable Multiplayer Worlds in Diffusion Game Engines</a></strong> (Po et al., Stanford + Google, Mar 2026) attacks the same consistency goal from a different angle. It cleanly decomposes a diffusion game engine into three modules — <strong>Memory</strong> (map geometry/pose, persistent beyond the context window), <strong>Observation</strong> (next-frame generation conditioned on history + memory), and <strong>Dynamics</strong> (pose/state update) — which both gives the user editable control over world structure and keeps <em>multiple players'</em> viewpoints mutually consistent. It is squarely a consistency paper; it does <em>not</em> address physical-law faithfulness. (Two unrelated works are also named "MultiGen" — a robot sim-audio method and a children's TTS system — neither relevant here.)</p>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>2026's memory story: move from <strong>explicit RGB frames</strong> (WorldMem) to <strong>implicit, pose-queryable, constant-size 3-D memory</strong> (WorldCrafter) — the thing that makes persistent memory affordable in real time. MultiGen shows the same memory/observation/dynamics decomposition extended to multiplayer.</p></div>
+      <div class="update"><div class="h">◆ 2026 update — memory beyond retrieval</div>
+        <p>WorldMem retrieves and WorldCrafter compresses; three 2026 works attack "don't forget" from angles neither uses. <a href="https://arxiv.org/abs/2610.17434">World-T3</a> stores the past in the model's <em>own weights</em> via an online least-squares fast-weight update — <strong>parametric</strong> memory, constant cost, no bank to retrieve from (revisit PSNR 13.5→18.3 dB at 20.6 FPS). <a href="https://arxiv.org/abs/2608.07408">Addressable Memory / WorldTrace</a> (NVIDIA) diagnoses <em>why</em> naive KV memory fails long rollouts — temporal RoPE offsets drift out of the trained range, making old tokens unretrievable — and fixes it with in-distribution "virtual positions." <a href="https://arxiv.org/abs/2610.23423">Momentum</a> (ETH) extends persistence to <em>moving</em> objects that leave and re-enter view. Explicit-geometry alternatives also matured (Spatia, CVPR 2026 — a SLAM-updated point cloud; GSExplorer — a persistent 3D-Gaussian state).</p>
+      </div>
+      <p class="bridge">We now have drift control <em>and</em> cheap memory as separate ingredients. Lesson 9 is the system that fuses them and runs live.</p>
+    </section>
+
+    <!-- Lesson 9 -->
+    <section class="lesson A" id="l9">
+      <div class="lhead"><span class="lnum">09</span><h3>Putting it together in real time — Matrix-Game 3.0</h3></div>
+      <div class="obj"><b>In this lesson</b>The integration lesson: how drift-correction, geometry-aware memory, and aggressive distillation combine into a shipping-grade, real-time interactive world model — the closest public analog to Oasis/Mirage.</div>
+      <div class="paperbar"><span class="pp"><b>Matrix-Game 3.0</b></span><span class="pp">Skywork AI / Kunlun</span><span class="pp">arXiv Apr 2026 (rev Sep)</span><a class="link" href="https://arxiv.org/abs/2604.08995">arXiv 2604.08995 →</a></div>
+      <div class="stats"><span class="stat"><b>720p</b></span><span class="stat">up to <b>40</b> FPS</span><span class="stat">Wan2.2-<b>5B</b></span><span class="stat">minute-long memory</span></div>
+      <h4><span class="mk">The problem</span></h4>
+      <p>By now you can see that drift (L5–6) and forgetting (L7–8) each have fixes, but a <em>product</em> needs all of them at once, at 720p, at interactive frame rates. Earlier interactive models (Oasis, Mirage, Matrix-Game 2.0) drift within seconds or run too slowly to play. This lesson is how you integrate the ingredients.</p>
+      <h4><span class="mk">How it works — four moves you've now met</span></h4>
+      <ul>
+        <li><strong>Self-correction via residual re-injection</strong> (the drift fix, L5 lineage). The model estimates a clean frame, computes the residual error against ground truth, stores it in a buffer, and during training perturbs the fed-back history with those residuals — so it explicitly learns to <em>correct</em> accumulated error rather than compound it.</li>
+        <li><strong>Camera-aware memory retrieval</strong> (the memory fix, L7–8 lineage). It retrieves past frames by camera-frustum geometric overlap and injects Plücker-style relative-camera encodings, re-aligning a scene seen from a new viewpoint.</li>
+        <li><strong>Multi-segment autoregressive DMD distillation</strong> (the speed fix, L3). It cold-starts on ground truth, then distills on 1–6 self-generated segments down to a 3-step student.</li>
+        <li><strong>INT8 quantization + a pruned VAE decoder</strong> (MG-LightVAE) for a further 5× decode speedup at SSIM ≈ 0.99.</li>
+      </ul>
+      <p>The backbone is a DiT on Wan2.2-TI2V-5B, consuming Video–Pose–Action–Prompt quadruplets. The real-time configuration reaches <strong>up to 40 FPS at 720p</strong> on an 8-GPU-DiT + 1-GPU-VAE deployment; ablations show each systems trick is load-bearing (removing GPU-side retrieval, the light VAE, or INT8 each costs ~12–14 FPS).</p>
+      <div class="vflag">⚠ Course note: the public version shows mostly qualitative comparisons against Oasis/Mirage/Genie; head-to-head consistency tables were not verifiable. Read its superiority claims as directional until confirmed.</div>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Genuine real-time 720p; principled drift self-correction; geometry-grounded long-horizon memory; strong engineering (distillation + INT8 + VAE pruning).</div>
+        <div class="pcbox con"><div class="h">Limitation</div>Heavy 8+1-GPU footprint (not "consumer real-time"); sparse published quantitative baselines; depends on large proprietary synthetic/game data.</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway — Part II in one line</div><p>A deployable interactive world model = <strong>self-rollout drift correction</strong> (L5–6) + <strong>geometry-indexed memory</strong> (L7–8) + <strong>distillation/quantization</strong> (L3), integrated. The open frontier is doing <em>all three</em> well at once — exactly Decart's problem.</p></div>
+    </section>
+
+    <!-- ========================= PART III ========================= -->
+    <div class="part B">
+      <div class="pk">Part III · Track B</div>
+      <h2>Physically Faithful Generation</h2>
+      <p>A different progression. We begin with the diagnostic that proved the problem is real (L10), meet the camp that says pixel generation is the wrong tool entirely (L11), then walk the three families of solutions in increasing hardness of their physics guarantee: a learned dynamics core steering a frozen generator (L12), a real physics engine in the loop (L13), and physics-as-objective at foundation scale (L14).</p>
+    </div>
+
+    <!-- Lesson 10 -->
+    <section class="lesson B" id="l10">
+      <div class="lhead"><span class="lnum">10</span><h3>Does scaling actually learn physics? — the diagnostic</h3></div>
+      <div class="obj"><b>In this lesson</b>The controlled experiment that framed the entire physics track: scaling gives perfect <em>in-distribution</em> physics but essentially <em>no</em> ability to extrapolate a law — models do case-based mimicry.</div>
+      <div class="paperbar"><span class="pp"><b>How Far is Video Generation from World Model: A Physical Law Perspective</b></span><span class="pp">ByteDance Seed / Tsinghua</span><span class="pp">ICML 2025</span><a class="link" href="https://arxiv.org/abs/2411.02385">arXiv 2411.02385 →</a></div>
+      <div class="stats"><span class="stat">ID err <b>0.012</b> → OOD <b>0.427</b></span><span class="stat">key order color&gt;size&gt;velocity&gt;shape</span></div>
+      <h4><span class="mk">The question</span></h4>
+      <p>Sora's realism led to a strong claim: scale a video generator and it internalizes physics. Is that true, or does it just interpolate pixels it has seen? Real video is too confounded to tell, so the authors build a <strong>clean 2-D mechanics simulator</strong> where the governing law is known exactly and prediction error is measurable.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>The simulator renders three deterministic phenomena — uniform motion (inertia), elastic collision (momentum/energy conservation), and parabolic motion (gravity). A DiT sees initial frames and predicts the future; velocity is read back and compared to ground truth. The experiment's power is in separating three kinds of generalization <em>by construction</em>: <strong>in-distribution</strong> (parameters inside the training range), <strong>out-of-distribution</strong> (outside it), and <strong>combinatorial</strong> (each attribute seen alone, novel combinations tested).</p>
+      <h4><span class="mk">What they found</span></h4>
+      <p>In-distribution, scaling works beautifully: a 310M DiT on 3M videos reaches velocity error <strong>0.012</strong>, near the ground-truth-video floor of 0.010. Out-of-distribution, it <strong>collapses to 0.427</strong> — about 35× worse — and scaling model or data barely helps. Probing reveals <em>why</em>: the model retrieves the nearest training example rather than applying a rule (on OOD velocities it outputs the closest <em>seen</em> speed; with one-sided training it will even <em>reverse</em> motion direction to match a nearer case). A pairwise test exposes the retrieval key order — <strong>color &gt; size &gt; velocity &gt; shape</strong> — the model will even morph an object's shape to match a training case of the same color. The one thing that <em>does</em> help combinatorial generalization is <strong>data diversity</strong>, not model size (violations drop from 67% to 10% as the object-template pool grows 6→60).</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Clean, falsifiable, exact ground truth; cleanly separates three generalization types; concrete, reproducible mimicry diagnostics.</div>
+        <div class="pcbox con"><div class="h">Limitation</div>A 2-D, deterministic, 1–2 object toy — findings may not fully transfer to rich 3-D stochastic scenes; "velocity error" is a narrow proxy for "understands physics."</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p><strong>Scale alone does not buy physics.</strong> Video models interpolate within seen physics and fail to extrapolate the law — they mimic cases. Every method in Part III is a response to this result.</p></div>
+      <p class="bridge">If generation-by-scaling won't learn physics, one camp says: stop generating pixels. Lesson 11.</p>
+    </section>
+
+    <!-- Lesson 11 -->
+    <section class="lesson B" id="l11">
+      <div class="lhead"><span class="lnum">11</span><h3>The latent alternative — V-JEPA 2</h3></div>
+      <div class="obj"><b>In this lesson</b>The JEPA thesis: predict in abstract <em>feature</em> space, not pixels. The strongest non-generative world model and the sharpest critique of the whole video-generation approach to physics.</div>
+      <div class="paperbar"><span class="pp"><b>V-JEPA 2</b></span><span class="pp">Meta FAIR</span><span class="pp">arXiv Jun 2025</span><a class="link" href="https://arxiv.org/abs/2506.09985">arXiv 2506.09985 →</a></div>
+      <div class="stats"><span class="stat"><b>1B</b> encoder</span><span class="stat">SSv2 <b>77.3</b></span><span class="stat">robot <b>65–80%</b></span><span class="stat">IntPhys2 ≈ chance</span></div>
+      <h4><span class="mk">The idea</span></h4>
+      <p>Pixel generation, the JEPA camp argues, wastes model capacity on unpredictable low-level detail and forces a single pixel-exact future under genuine uncertainty. Instead, predict the <em>representation</em> of masked/future content in a learned latent space, discarding what can't be predicted and keeping the abstract structure. A world model for <em>understanding and planning</em>, not rendering.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>The architecture is a <strong>Joint-Embedding Predictive Architecture</strong>. A ViT <strong>encoder</strong> (~1B params) maps video to patch embeddings; a <strong>predictor</strong> (~300M) takes the visible patches plus mask tokens and predicts the embeddings of the masked ones. Critically, the loss is computed <em>in representation space</em> against an <strong>EMA target encoder</strong> (a slowly-updated copy, with stop-gradient to prevent collapse) — no pixel reconstruction, no decoder. Training is two-stage: <strong>action-free</strong> masked-feature prediction on &gt;1M hours of video, then <strong>V-JEPA 2-AC</strong>, where the frozen encoder gets an action-conditioned predictor post-trained on just ~62 hours of robot data. Planning is then <strong>model-predictive control</strong>: given a goal image, optimize an action sequence so the <em>predicted latent</em> matches the goal latent, execute the first action, re-plan.</p>
+      <h4><span class="mk">What they found</span></h4>
+      <p>It sets records on motion understanding (Something-Something v2: <strong>77.3</strong>) and action anticipation (Epic-Kitchens-100: 39.7), and — most strikingly — does <strong>zero-shot robot pick-and-place in two unseen labs at ~65–80% success</strong> from only 62 hours of interaction data. But the honest result for <em>our</em> question: on the hard intuitive-physics benchmark IntPhys 2, V-JEPA 2 sits <strong>near chance (~57%)</strong> while humans are near-perfect. Latent prediction transfers impressively to control, yet deep physical reasoning is still shallow.</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Elegant latent objective; SOTA motion/anticipation; genuine zero-shot cross-lab robot transfer from tiny data; reusable frozen encoder.</div>
+        <div class="pcbox con"><div class="h">Limitation</div>Near-chance on hard intuitive physics; <em>not</em> generative or playable (it cannot render a future); robot results are short-horizon tabletop.</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>The contrarian route: predict latent features, not pixels. It excels at understanding and planning and underpins the robotics world-model line — but it does not give you a <em>playable</em> world, and even it struggles on hard physics. This is the backdrop against which the next three "make generation physical" methods are judged.</p></div>
+      <div class="update"><div class="h">◆ 2026 update — V-JEPA as a critic for generators</div>
+        <p>V-JEPA 2 cannot render a future, but 2026 found a way to put its physical judgment to work on a generator that can. <a href="https://arxiv.org/abs/2601.10553">WMReward</a> (Meta FAIR) uses V-JEPA-2 as an <strong>inference-time reward</strong> to steer a diffusion model's denoising toward physically plausible trajectories — no retraining — and <em>won the ICCV 2025 Physics Challenge</em> (62.64%). It's the concrete bridge between this lesson's latent world model and the pixel generators of the rest of Part III.</p>
+      </div>
+      <p class="bridge">If you <em>do</em> want to keep generating video, how do you force it to be physical? Three answers, in order of how hard their guarantee is. Lesson 12 is the softest and cheapest.</p>
+    </section>
+
+    <!-- Lesson 12 -->
+    <section class="lesson B" id="l12">
+      <div class="lhead"><span class="lnum">12</span><h3>A learned dynamics core steering a frozen generator — NewtonGen</h3></div>
+      <div class="obj"><b>In this lesson</b>The first and lightest way to make generation physical: a small differentiable physics model plans the motion, and a frozen video generator merely renders it.</div>
+      <div class="paperbar"><span class="pp"><b>NewtonGen</b></span><span class="pp">Purdue</span><span class="pp">ICLR 2026</span><a class="link" href="https://arxiv.org/abs/2509.21309">arXiv 2509.21309 →</a></div>
+      <div class="stats"><span class="stat">PIS <b>0.98</b> (uniform)</span><span class="stat"><b>12</b> motion types</span><span class="stat">training-free injection</span></div>
+      <h4><span class="mk">The idea</span></h4>
+      <p>Don't ask the giant generator to learn physics (Lesson 10 says it won't). Instead, bolt on a small <strong>learned Newtonian dynamics module</strong> that predicts how objects should move, and use its output to <em>steer</em> a frozen, pretrained generator. The generator becomes a renderer; the physics lives in the module.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>Each object is a <strong>9-D state</strong> (position, velocity, rotation, size, area). Each state element obeys a learnable second-order ODE — a physics-informed linear core plus a <strong>residual MLP</strong> for nonlinear effects — integrated over time. The pipeline leaves the generator untouched: a physical prompt sets the initial state and world parameters (gravity, friction, damping) → the module rolls out physically-correct trajectories → those convert to <strong>pixel-level optical flow</strong> → the flow conditions a flow-controllable generator (Go-with-the-Flow — a video generator that takes an optical-flow field as input and makes the scene move along it; see the optical-flow primer in Lesson 4). The result is white-box, parameter-level control over 12 motion types (uniform, parabolic, circular, damped oscillation, deformation, …).</p>
+      <h4><span class="mk">What they found</span></h4>
+      <p>On a self-defined Physical Invariance Score (how well a conserved quantity stays constant, 1 = perfect), NewtonGen reaches <strong>0.98 on uniform motion</strong> and strongly beats Sora, Veo3, CogVideoX, and Wan2.2 across motion types (e.g. rotation 0.88 vs. Sora 0.43). The ablation is instructive: removing the residual MLP collapses nonlinear motion (circular error 0.0255 → 0.5388), and the module is extremely sample-efficient (100 synthetic clips per motion type suffice).</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Interpretable, white-box physical control; training-free injection into a frozen generator; big gains over Sora/Veo3; cheap to train.</div>
+        <div class="pcbox con"><div class="h">Limitation (motivates L13)</div>Restricted to <em>single-object</em> Newtonian/rigid dynamics — weak on multi-object collisions and coalescence; needs a flow-conditionable generator; short, low-speed clips; the physics metric is self-defined.</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>Paradigm one: a <strong>learned dynamics core plans motion, a frozen generator renders it</strong>. Cheap and controllable, but the "physics" is only as good as a small learned model — and it struggles with interactions.</p></div>
+      <div class="update"><div class="h">◆ 2026 update — other learned dynamics cores</div>
+        <p>NewtonGen regresses object <em>state</em>; two 2026 cores structure the physics differently and target its weak spot (multi-object contact). <a href="https://arxiv.org/abs/2606.15015">NEXUS</a> (Oxford, NeurIPS 2026) learns <em>energy + dissipation</em> functions (Hamiltonian-style, so conservation holds by construction) for contact-rich motion. <a href="https://arxiv.org/abs/2602.00148">Neural Gaussian Force Fields</a> (PKU, ICLR 2026) attaches explicit neural force fields to 3-D Gaussians for 4-D video, and ships <strong>GSCollision</strong>, a 640k-video collision dataset.</p>
+      </div>
+      <p class="bridge">For true collisions and contact, you may want a <em>real</em> physics engine, not a learned proxy. Lesson 13.</p>
+    </section>
+
+    <!-- Lesson 13 -->
+    <section class="lesson B" id="l13">
+      <div class="lhead"><span class="lnum">13</span><h3>A real physics engine in the loop — PSIVG</h3></div>
+      <div class="obj"><b>In this lesson</b>The hardest physics guarantee: reconstruct the scene, simulate it in an actual numerical physics engine, and re-render — outsourcing motion to ground-truth mechanics.</div>
+      <div class="paperbar"><span class="pp"><b>PSIVG — Physical Simulator In-the-Loop</b></span><span class="pp">MPI-INF · Google</span><span class="pp">CVPR 2026</span><a class="link" href="https://arxiv.org/abs/2603.06408">arXiv 2603.06408 →</a></div>
+      <div class="stats"><span class="stat">mIoU <b>0.84</b> vs 0.75</span><span class="stat">user pref <b>82.3%</b></span><span class="stat">MPM engine (Taichi)</span></div>
+      <h4><span class="mk">The idea</span></h4>
+      <p>A learned dynamics module is still an approximation. For guaranteed collisions, gravity, and inertia, put a <strong>real numerical simulator</strong> in the loop: generate a rough draft, lift it into 3-D, simulate the true dynamics, and use the simulated motion to guide the final generation.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>A five-stage pipeline. (1) <strong>Template</strong>: SD3 makes a first frame, a text-to-video model (CogVideoX / HunyuanVideo) makes a draft. (2) <strong>Perception</strong>: detectors and trackers segment the foreground; a video-pose engine recovers the background camera and geometry; a single-image mesh model lifts the object to 3-D. (3) <strong>Simulation</strong>: the mesh and scene go into a <strong>Material Point Method simulator</strong> (MPM — a standard numerical physics technique that simulates deformable, granular, and fluid bodies by moving particles and transferring their state through a background grid; <em>Taichi</em> is a GPU physics-sim library) that rolls out physically accurate dynamics. (4) <strong>Guidance</strong>: optical flow from the simulator (foreground) plus the template (background) is fused into a hybrid flow field that conditions a flow-controllable generator for the final, physics-abiding video. (5) <strong>Texture optimization</strong> keeps surfaces coherent as the object moves.</p>
+      <h4><span class="mk">What they found</span></h4>
+      <p>It leads on motion controllability — SAM mIoU <strong>0.84 vs. 0.75</strong> for the best learned baseline — and wins decisively in a user study, <strong>preferred 82.3% of the time vs. 7.2%</strong> for CogVideoX, while matching visual-quality proxies. The simulator-in-loop premise is validated by beating every learned-prior baseline.</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Genuine physical grounding (real engine, not a learned proxy); strong motion-control numbers + decisive user-study margin; modular off-the-shelf parts.</div>
+        <div class="pcbox con"><div class="h">Limitation</div>The MPM engine restricts objects to simple rigid/deformable bodies — <em>no humans, vehicles, or articulated structures</em>; depends on accurate single-image mesh reconstruction; the multi-stage pipeline is heavy (runtime unreported — not real-time).</div>
+      </div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>Paradigm two: a <strong>real simulator computes the motion</strong> and the generator renders it — the strongest physics guarantee, bought at the cost of reconstruction fragility, limited object types, and no real-time operation.</p></div>
+      <div class="update"><div class="h">◆ 2026 update — physics you can steer in real time</div>
+        <p>Next to PSIVG's heavy offline pipeline, <a href="https://arxiv.org/abs/2609.17521">PhysStream</a> (UPenn, SIGGRAPH Asia 2026) is a different paradigm: an <em>autoregressive, streaming</em> generator driven by sparse per-object velocity signals plus an online "structured scene memory," giving physically-plausible multi-object dynamics over 300+ frames at interactive rates (&gt;85% human preference). It's the clearest sign the physics and consistency tracks are <strong>converging</strong> — a physics method that also carries memory and runs live.</p>
+      </div>
+      <p class="bridge">Both L12 and L13 bolt physics onto <em>one object</em>. What about physics as a built-in property of a frontier-scale model? Lesson 14.</p>
+    </section>
+
+    <!-- Lesson 14 -->
+    <section class="lesson B" id="l14">
+      <div class="lhead"><span class="lnum">14</span><h3>Physics as a training objective at scale — Cosmos 3</h3></div>
+      <div class="obj"><b>In this lesson</b>The industrial bet: make physical accuracy a first-class objective of a huge, open, multimodal foundation model — and read its candid admission of what still doesn't work.</div>
+      <div class="paperbar"><span class="pp"><b>NVIDIA Cosmos 3</b></span><span class="pp">NVIDIA Cosmos Lab</span><span class="pp">report + launch, Jun 2026</span><a class="link" href="https://arxiv.org/abs/2606.02800">arXiv 2606.02800 →</a></div>
+      <div class="stats"><span class="stat"><b>64B</b> MoT (32B+32B)</span><span class="stat">Physics-IQ <b>43.8→48.9</b></span><span class="stat">open weights + data</span></div>
+      <h4><span class="mk">The idea</span></h4>
+      <p>Rather than bolt physics on, make it an <em>objective</em> of a frontier-scale, openly-licensed foundation model for Physical AI (robotics, autonomous vehicles) — one model that understands and generates text, image, video, audio, and robot actions.</p>
+      <h4><span class="mk">How it works</span></h4>
+      <p>Cosmos 3 is a two-tower <strong>mixture-of-transformers</strong> (like a mixture-of-experts, but each "expert" is a <em>whole transformer</em> specialized to a role, linked by shared attention/routing): a <strong>Reasoner</strong> transformer that comprehends object interactions and spatio-temporal relationships, feeding an expert <strong>Generator</strong> transformer that produces video/action. The flagship "Super" is 64B (32B + 32B). Modality encoders project all five modalities into a shared latent, with dedicated tokenizers (a 4×-temporal / 32×32-spatial video VAE, a 48 kHz audio tokenizer, a 6-D-rotation action tokenizer). Most relevant to us: <strong>reinforcement-learning post-training</strong> is applied specifically to improve physical-reasoning properties — object permanence and drift correction — using a world-model reward plus best-of-N selection at inference. Three tiers: Super (datacenter), Nano (16B, sub-second), Edge (coming).</p>
+      <h4><span class="mk">What they found — including the honest part</span></h4>
+      <p>It claims #1 among <em>open</em> models across a swath of benchmarks, and on Physics-IQ reaches <strong>43.8/100 direct image-to-video, rising to 48.9 with the reward model + best-of-N</strong>. But read the number: even the frontier open foundation model, with physics as an explicit objective, clears less than half. And NVIDIA says so plainly — the report states the model <em>"lacks an explicit physics simulator; object permanence, contact dynamics, and physical laws are only approximated,"</em> so objects can still disappear or morph. (This is the best single piece of evidence for Lesson 16's claim that physics is the harder of the two tracks.)</p>
+      <div class="prosecons">
+        <div class="pcbox pro"><div class="h">Strengths</div>Genuinely open (weights + data + benchmarks); unified five-modality model; physics as an explicit objective; SOTA among open models.</div>
+        <div class="pcbox con"><div class="h">Limitation (self-reported)</div>No explicit simulator — physics only approximated; object permanence/contact/collisions unreliable; 43.8/48.9 Physics-IQ shows large remaining headroom.</div>
+      </div>
+      <div class="vflag">⚠ Course note: the Limitations/RL-ablation text couldn't be fetched verbatim; the self-reported-limits wording is summarized from accessible sections.</div>
+      <div class="takeaway"><div class="h">Key takeaway — Part III in one line</div><p>Three ways to make generation physical: <strong>learned dynamics core</strong> (L12, cheap, single-object), <strong>real simulator in the loop</strong> (L13, strongest guarantee, fragile/slow), and <strong>physics-as-objective at scale</strong> (L14, general but still only ~44% on Physics-IQ). None is solved.</p></div>
+
+      <div class="update"><div class="h">◆ 2026 update — physics already lives in the denoiser</div>
+        <p>Not every gain needs a bigger model or a simulator. <a href="https://arxiv.org/abs/2606.06361">PhaseLock</a> (Yonsei + NVIDIA, ICML 2026) reports that image-to-video diffusion is <em>more</em> physically correct at <strong>2 denoising steps than at 50</strong> — visual refinement erases the early motion prior — and "locks" that prior with a training-free guidance for +6.2 physics points. A useful counterweight to the industrial-scale bet above.</p>
+      </div>
+    </section>
+
+    <!-- ========================= PART IV ========================= -->
+    <div class="part">
+      <div class="pk">Part IV</div>
+      <h2>Synthesis</h2>
+      <p>Step back from the methods to the whole field: the systems defining the 2026 frontier, what is genuinely solved versus still open, and where that leaves the project's two tracks.</p>
+    </div>
+
+    <!-- Lesson 15 -->
+    <section class="lesson" id="l15">
+      <div class="lhead"><span class="lnum">15</span><h3>The 2026 frontier — the systems to measure against</h3></div>
+      <div class="obj"><b>In this lesson</b>The flagship interactive world models of late 2026. Most are closed with no method paper — treat them as capability milestones and benchmark targets, not recipes.</div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>System</th><th>Who · when</th><th>What's new in 2026</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://techcrunch.com/2026/10/27/googles-genie-4-world-model-adds-audio-more-realistic-worlds-and-real-time-steering/"><b>Genie 4</b></a></td><td>DeepMind · Oct 2026</td><td>Native synchronized audio, real-time "runtime prompting," Gemini as planning "director." Consistency up to ~2 min (double Genie 3) — still admits drift.</td></tr>
+          <tr><td><a href="https://nvidianews.nvidia.com/news/nvidia-launches-cosmos-3-the-open-frontier-foundation-model-for-physical-ai"><b>Cosmos 3</b></a></td><td>NVIDIA · Jun 2026</td><td>Open omnimodel (text/image/video/audio/action); physics an explicit objective; candidly 43.8/100 Physics-IQ (Lesson 14).</td></tr>
+          <tr><td><a href="https://techcrunch.com/2026/06/10/decarts-new-world-model-can-simulate-hours-of-photorealistic-driving-with-some-caveats/"><b>Oasis 3 · Lucy 2</b></a></td><td>Decart · 2026</td><td>Real-time photorealistic driving worlds for AV training (~$0.02/s). Consistency/physics degrade over long sessions — "a major research problem we're cracking now."</td></tr>
+          <tr><td><a href="https://runway.com/research/introducing-gwm-worlds-2"><b>GWM Worlds 2</b></a></td><td>Runway · Sep 2026</td><td>Claims first "general action space" (navigation + manipulation + interaction unified); 720p/24fps + audio; indefinite sessions.</td></tr>
+          <tr><td><a href="https://odyssey.systems/writing"><b>Atlas · Agora-2</b></a></td><td>World Labs / Odyssey · 2026</td><td>World Labs <em>Atlas</em>: omni world model, 1440p + live 3-D geometry (AMD acquired World Labs). Odyssey <em>Agora-2</em>: 20 humans+agents in one shared world.</td></tr>
+          <tr><td><a href="https://arxiv.org/abs/2610.27999"><b>Matrix-Game 4.0</b></a></td><td>Skywork · Oct 2026</td><td>Open "video-model game": real engine for physics/logic, causal few-step model for rendering. ~83 FPS on a single RTX 5090.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="takeaway"><div class="h">Key takeaway</div><p>Across the frontier, two capabilities are newly routine — <strong>real-time short-horizon interaction</strong> and <strong>native audio</strong> — while <strong>every</strong> system's own statements still flag long-horizon consistency and physics as unsolved. The research papers of Parts II–III are how those gaps get closed.</p></div>
+    </section>
+
+    <!-- Lesson 16 -->
+    <section class="lesson" id="l16">
+      <div class="lhead"><span class="lnum">16</span><h3>Open problems and where your work fits</h3></div>
+      <div class="obj"><b>In this lesson</b>What late-2026 surveys and the labs themselves say is still unsolved on each track, and the concrete research openings that follow for the project.</div>
+      <h4><span class="mk">16.1</span>Consistency — improved, not solved</h4>
+      <p>Research systems now hold a thousand-plus frames, but the frontier's own numbers are modest (Genie 4 ≈ 2 minutes) and a 2026 position paper argues mainstream generative world models still have <em>no true persistent state core</em>. Real-time interaction is largely achieved at short horizons; the bottleneck has shifted to <strong>memory under a real-time token budget</strong> — in Decart's own words, "the context window fills up very quickly… we're researching how to store millions more tokens." And LeCun's standing argument still looms: autoregressive generation is "exponentially diverging," so some persistent, non-generative anchor may be necessary.</p>
+      <h4><span class="mk">16.2</span>Physics — still the harder problem</h4>
+      <p>Every survey and both major industrial reports flag physical faithfulness as unresolved. NVIDIA's Cosmos 3 admits it only <em>approximates</em> physics (43.8/100). The 2026 counterfactual probes (Flip Test, CRONOS, Principia) show models capture appearance correlations "without robust causal structure." And the field-defining fact from Lesson 4 persists: visual quality remains nearly uncorrelated with physical correctness, with single-shot scores stuck at ~20–33%.</p>
+      <h4><span class="mk">16.3</span>Where the two tracks point your work</h4>
+      <div class="takeaway A"><div class="h">Track A — the opening</div><p>No system yet combines <em>persistence</em> (implicit/3-D memory — L8) with <em>anti-drift rollout</em> (self-rollout correction — L5–6) <strong>and</strong> a real-time token budget, all at once. That three-way intersection is the open frontier and the most direct answer to the Oasis/Mirage drift-and-forget problem. A strong contribution lives exactly where L6, L8, and L9 overlap.</p></div>
+      <div class="takeaway B"><div class="h">Track B — the opening</div><p>The three solution families (learned core L12, simulator-in-loop L13, physics-as-objective L14) are rarely combined, and almost none run in real time or scale past single-object interactions. The sharpest evaluation frontier is <em>causal/counterfactual</em> physics, not pixel fidelity — a method that measurably improves multi-object contact under counterfactual probes would be genuinely new.</p></div>
+      <div class="takeaway"><div class="h">Course conclusion</div><p>You now hold the full arc: the generative machinery (Part I), the two independent failure modes and their method lineages (Parts II–III), and the frontier and its gaps (Part IV). Consistency is <em>improving fast</em> on the back of self-rollout training and cheap 3-D memory; physical faithfulness remains the <em>harder, more open</em> of the two. Both are live — and both are exactly where the project is aimed.</p></div>
+    </section>
+
+    <!-- ========================= PART V ========================= -->
+    <div class="part">
+      <div class="pk">Part V</div>
+      <h2>Technical Deep-Dives</h2>
+      <p>The lessons above tell the story; this part shows the machinery. Each entry takes one method paper and gives you four things — a <strong>Setup</strong> table (what model, what data, how it was trained), an <strong>architecture diagram</strong>, the <strong>key equations</strong>, and <strong>pseudocode</strong> of the core loop. Pseudocode is a faithful illustration of the described method, not a copy of the authors' code. This batch covers the five strongest 2026 methods newly added to the course (3 consistency · 2 physics); the earlier lessons' papers are summarized in-line where they appear.</p>
+    </div>
+
+    <!-- DV LongLive -->
+    <section class="lesson A" id="dv-longlive">
+      <div class="lhead"><span class="lnum">V1</span><h3>LongLive — real-time long video by self-rollout tuning</h3></div>
+      <div class="paperbar"><span class="pp"><b>LongLive</b></span><span class="pp">NVIDIA · MIT · HKUST(GZ)</span><span class="pp">ICLR 2026</span><a class="link" href="https://arxiv.org/abs/2509.22622">arXiv 2509.22622 →</a></div>
+      <p>Consistency, Track A. LongLive converts a short-clip diffusion model into one that streams for minutes in real time, and keeps it coherent through the two tricks below: a bounded attention window anchored by a permanent "sink," and a recache step that lets you change the prompt mid-stream without a visual jump.</p>
+      <div class="setup tablewrap"><table>
+        <tbody>
+          <tr><td>Model</td><td>Wan2.1-T2V-1.3B, a flow/diffusion DiT turned <em>causal autoregressive</em> (each frame attends only to the past); generates 5-second chunks at 16 FPS, 832×480.</td></tr>
+          <tr><td>Data</td><td>No real video. Text prompts synthesized by Qwen2-72B; the model distills a teacher (data-free), so supervision comes from the teacher, not a dataset.</td></tr>
+          <tr><td>Training</td><td>Distribution-Matching Distillation (DMD) applied <em>per 5-s clip</em> during a long self-rollout. LoRA rank 256 (≈27% params trainable), 64×H100, ~3k iters (~12 h) for the 60-s model. AdamW, actor LR 1e-5 / critic 2e-6, EMA 0.99.</td></tr>
+          <tr><td>Special</td><td>KV-recache on prompt switch · short-window attention (9 latent frames) · frame-sink (first chunk kept permanently). INT8 gives 1.3× speedup.</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">Architecture</span></h4>
+      <figure class="diagram"><pre>  sink (frame 0, permanent)          short window W = 9 frames
+   ┌───┐                              ┌───────────────────────┐
+   │ S │ ···· (dropped from cache) ···│ f_{i-8} ... f_{i-1}   │──► generate f_i
+   └───┘                              └───────────────────────┘        │
+     │   always concatenated to every block's keys/values              ▼
+     └──────────────────────────────────────────────────────►   KV-cache update
+  prompt switch at frame i  ⇒  RECACHE: re-encode generated prefix with the
+                               NEW prompt, rebuild KV (erases old-prompt
+                               semantics, keeps visual continuity)</pre>
+        <figcaption>Attention sees only W recent frames plus the permanent sink — O(W²) instead of O(L²) — so cost stays flat as the video grows.</figcaption>
+      </figure>
+      <h4><span class="mk">Key equations</span></h4>
+      <div class="eq"><span class="en">attention cost</span>O(L²)  ⟶  O(W²)   with window W=9 + sink S=3  (≈28% less compute at ~21-frame quality)</div>
+      <div class="eq"><span class="en">per-clip loss</span>L_DMD = D_KL( p_student(clip) ‖ p_teacher(clip) )   <span class="ec">— applied to each 5-s clip of the self-rollout, never the whole sequence</span></div>
+      <div class="eq"><span class="en">resident KV</span>size = O(W + T + S)   <span class="ec">W window · T supervised clip · S sink</span></div>
+      <div class="codeblock"><div class="cap">Streaming long-tuning (training)</div><pre>KV = empty_cache()
+for clip in rollout_until(max_len):                # 60s or 240s
+    frames = causal_rollout(student, KV, len=5s)   # self-generated context
+    loss   = DMD(student(frames), teacher(frames)) # teacher scores THIS clip only
+    loss.backward();  opt.step()                   # LoRA params only
+    KV = append(KV, frames); KV = keep(KV, window=W, sink=S)
+# per-clip supervisions sum to global guidance over the full sequence</pre></div>
+      <div class="codeblock"><div class="cap">Inference (real-time stream)</div><pre>KV = empty_cache()
+for i in 0,1,2, ...:                   # unbounded
+    if prompt_changed():
+        KV = recache(generated_prefix, new_prompt)   # +~6% cost, no visual jump
+    f_i = denoise(student, KV, steps=T)              # few-step
+    emit(f_i);  KV = keep(append(KV, f_i), window=W, sink=S)</pre></div>
+      <div class="takeaway A"><div class="h">What was special</div><p>It makes "train short, test long" work: the teacher only ever judges a 5-s window (where it is reliable), yet summing those windows over a self-generated rollout teaches minute-scale stability — 20.7 FPS, up to 240 s on one H100. The sink + short window is what keeps compute flat.</p></div>
+    </section>
+
+    <!-- DV WorldPlay -->
+    <section class="lesson A gmark" id="dv-worldplay">
+      <div class="lhead"><span class="lnum">★</span><h3>WorldPlay — real-time interaction that keeps its geometry<span class="gbadge">Send to Gabriele · 1 of 3</span></h3></div>
+      <div class="paperbar"><span class="pp"><b>WorldPlay</b></span><span class="pp">Tencent Hunyuan</span><span class="pp">ICML 2026</span><a class="link" href="https://arxiv.org/abs/2512.14614">arXiv 2512.14614 →</a></div>
+      <div class="gbanner"><div class="h">★ Consistency paper for Gabriele — 1 of 3</div><p>Sub-problem: <b>drift + memory</b> (both). Real-time, interactive, keeps long-range geometric consistency. Partial code: <a href="https://github.com/Tencent-Hunyuan/HY-WorldPlay">github.com/Tencent-Hunyuan/HY-WorldPlay</a> (memory + RL reward released; Context-Forcing distillation is still a TODO).</p></div>
+      <p>Consistency, Track A. WorldPlay is the "real-time <em>and</em> remembers" point of Part II: a streaming world model you steer with keyboard + camera, distilled to 4 steps for 24 FPS without losing long-range memory — the tension Self-Forcing distillation usually sacrifices.</p>
+      <div class="setup tablewrap"><table>
+        <tbody>
+          <tr><td>Model</td><td>Diffusion Transformer + causal 3-D VAE, trained with <em>flow matching</em>; chunk-wise autoregressive, 16 frames per chunk, block-causal attention.</td></tr>
+          <tr><td>Data</td><td>320K curated videos (real + synthetic), 720p.</td></tr>
+          <tr><td>Training</td><td>Flow-matching pretrain → <em>Context Forcing</em> distillation to a 4-step real-time student; 8×H800 for streaming deployment (Sage-Attention + float quantization).</td></tr>
+          <tr><td>Special</td><td>Dual Action Representation (discrete keys + continuous pose) · Reconstituted Context Memory (temporal + spatial) · Temporal Reframing of positions.</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">Architecture</span></h4>
+      <figure class="diagram"><pre>  keys W/A/S/D ─► zero-init MLP ─► + timestep embedding (modulates DiT)
+  camera R,T   ─► PRoPE ─────────► extra attention stream (frustum geometry)
+
+  memory for chunk t:
+    temporal  C_t^T = last L chunks          (smooth motion)
+    spatial   C_t^S = past frames by FOV-overlap + camera distance  (revisit)
+         │  TEMPORAL REFRAMING: give memory frames positions at a FIXED small
+         │  distance to the current chunk — so RoPE never extrapolates and
+         ▼  far-but-relevant frames still count
+    [ C_t^T ; C_t^S ; noisy chunk z_t ] ─► DiT ─► clean chunk ─► VAE decode</pre>
+        <figcaption>The memory is rebuilt ("reconstituted") each chunk from past frames, and re-indexed so distant frames stay reachable.</figcaption>
+      </figure>
+      <h4><span class="mk">Key equations</span></h4>
+      <div class="eq"><span class="en">flow matching</span>L_FM(θ) = E[ ‖ N_θ(z_k, k) − v_k ‖² ],   v_k = z_0 − z_1   <span class="ec">velocity from clean z_0 to noisy z_1</span></div>
+      <div class="eq"><span class="en">student rollout</span>p_θ(x_{j:j+3} | x_{0:j-1}) = Π_i p_θ( x_i | C_i )   <span class="ec">each chunk conditions on its reconstituted memory C_i</span></div>
+      <div class="eq"><span class="en">context forcing</span>p_data(x_{j:j+3} | x_{0:j-1}) = p_β( x_{j:j+3} | C_{j:j+3} − x_{j:j+3} )   <span class="ec">teacher sees memory with the student's own predicted chunks MASKED OUT</span></div>
+      <div class="codeblock"><div class="cap">Context Forcing distillation</div><pre>for step in training:
+    j = sample_start()
+    # student self-rolls 4 chunks on its OWN memory
+    chunks = []
+    for i in j..j+3:
+        C_i = reconstitute_memory(history + chunks)     # temporal + spatial
+        C_i = temporal_reframe(C_i, current=i)          # fixed small positions
+        chunks.append( student(noise, C_i, action_i) )
+    # teacher denoises the SAME chunks but with them masked from context
+    target = teacher(chunks, context = memory_without(chunks))
+    loss = distribution_match(chunks, target)           # align student→teacher
+    loss.backward();  opt.step()
+# progressive: grow rollout length over training</pre></div>
+      <div class="codeblock"><div class="cap">Real repo code — Reconstituted Context Memory (HY-WorldPlay · hyvideo/utils/retrieval_context.py)</div><pre>def select_aligned_memory_frames(w2c_list, current_frame_idx, ...):
+    memory_frames_indices = [0, 1, 2, 3]              # always keep first chunk (a frame-sink)
+    historical = range(4, current_frame_idx - temporal_context_size, 4)
+    query      = range(current_frame_idx, current_frame_idx + pred_latent_size)
+    cands = []
+    for h in historical:                              # score each PAST chunk by how much its
+        dist = 0                                      # camera frustum OVERLAPS the view we are
+        for q in query:                               # about to render
+            d1 = 1 - fov_overlap(w2c_list[q], w2c_list[h])
+            d2 = 1 - fov_overlap(w2c_list[q], w2c_list[h+2])
+            dist += (d1 + d2) / 2
+        cands.append((h, dist / len(query)))
+    cands.sort(key=lambda x: x[1])                    # keep the most view-overlapping history
+    return memory_frames_indices + [h for h,_ in cands[:k]]
+# memory = pose-retrieved: past frames whose camera view best overlaps the frames being generated</pre></div>
+      <div class="takeaway A"><div class="h">What was special</div><p>Two ideas fix the two failure modes at once: <em>Temporal Reframing</em> stops RoPE from breaking on far-apart memory (keeps geometry on revisit), and <em>Context Forcing</em> distills to real time while matching a memory-aware teacher — so speed doesn't erase memory. Result: 720p, 24 FPS, geometry clean enough to 3-D-reconstruct from.</p></div>
+    </section>
+
+    <!-- DV World-T3 -->
+    <section class="lesson A gmark" id="dv-worldt3">
+      <div class="lhead"><span class="lnum">★</span><h3>World-T3 — memory written into the weights<span class="gbadge">Send to Gabriele · 2 of 3</span></h3></div>
+      <div class="paperbar"><span class="pp"><b>World-T3</b></span><span class="pp">incl. Srinath Sridhar (Brown)</span><span class="pp">2026 (preprint)</span><a class="link" href="https://arxiv.org/abs/2610.17434">arXiv 2610.17434 →</a></div>
+      <div class="gbanner"><div class="h">★ Consistency paper for Gabriele — 2 of 3</div><p>Sub-problem: <b>memory</b>. The distinctive one — the past is stored in the <em>model's own weights</em> via test-time training, so memory cost is <b>constant</b> for any rollout length. No public code (<a href="https://adreamwu.github.io/World-T3/">project page</a>); pseudocode below is faithful to the paper.</p></div>
+      <p>Consistency, Track A. WorldMem retrieves frames and WorldCrafter stores a code; World-T3 does neither — it <strong>folds the past into a small per-layer memory matrix</strong> using an online least-squares update, keyed by camera pose. Reading memory is then just a tiny MLP indexed by where you're looking.</p>
+      <div class="setup tablewrap"><table>
+        <tbody>
+          <tr><td>Model</td><td>A pretrained video diffusion model (reported Wan2.2-TI2V-5B-class) converted to autoregressive via 3-stage training + dual-teacher distillation for few-step generation. (Exact base left imprecise in the paper.)</td></tr>
+          <tr><td>Data</td><td>908K camera-annotated clips (601K base + 307K revisit-augmented), real + game-engine synthetic.</td></tr>
+          <tr><td>Training</td><td>Stage-wise; the memory head is <em>not</em> trained by SGD at inference — it is updated at <strong>test time</strong> by closed-form recursive least squares (RLS) as frames scroll out of context.</td></tr>
+          <tr><td>Special</td><td><b>Parametric memory</b>: constant storage &amp; per-step compute regardless of horizon. #1 on all six revisit metrics vs Matrix-Game 3.0, HY-World 1.5, etc.</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">Architecture</span></h4>
+      <figure class="diagram"><pre>  every DiT layer gets a tiny 2-layer MLP memory:
+        W1 (fixed)  : pose key  k ──► gelu ──► feature φ
+        W2 (learned at TEST TIME) : φ ──► stored scene content
+
+  a block scrolls out of the context window:
+        key   k = camera raymap(block)      value v = block hidden state
+        ──► RLS update folds (k → v) into W2, keeping an inverse
+            correlation matrix P so new writes DON'T overwrite old views
+
+  generating a new frame at pose k*:
+        m = W2 · gelu(W1 · k*)   ──► gated into each layer's hidden state</pre>
+        <figcaption>Memory is the matrix W2 — it grows in <em>information</em>, not in size. P whitens each write so correlated (smooth-trajectory) views don't clobber earlier memories.</figcaption>
+      </figure>
+      <h4><span class="mk">Key equations</span></h4>
+      <div class="eq"><span class="en">readout</span>m = W2 · gelu(W1 · k)   <span class="ec">pose key k → memory vector m</span></div>
+      <div class="eq"><span class="en">RLS objective</span>min_{W2}  Σ_{i≤j} w_i · ‖ v_i − W2 φ_i ‖²  +  λ ‖ W2 − W2⁽⁰⁾ ‖²_F   <span class="ec">regularized least-squares over all past (pose→content) pairs</span></div>
+      <div class="codeblock"><div class="cap">Faithful pseudocode — test-time RLS memory update (constant cost)</div><pre>def readout(k, W1, W2):
+    return W2 @ gelu(W1 @ k)                 # pose-indexed memory read
+
+def rls_update(P, W2, k, v, lam=1.0):        # P = inverse correlation matrix
+    phi = gelu(W1 @ k)                        # nonlinear feature of the pose key
+    Pk  = P @ phi
+    g   = Pk / (lam + phi.T @ Pk)             # Kalman-style gain
+    err = v - W2 @ phi                        # residual for the NEW (pose→content) pair
+    W2  = W2 + err @ g.T                      # fold it into the weights
+    P   = (P - g @ Pk.T) / lam                # rank-1 inverse-correlation downdate
+    return P, W2
+# cost is O(1) in sequence length — the whole history lives in W2, not a KV cache</pre></div>
+      <h4><span class="mk">Results</span></h4>
+      <p>Revisit PSNR <strong>18.31 vs 13.52 dB</strong> baseline (+4.79); DINOv2 similarity <strong>0.961</strong>; rotation error <strong>1.075° vs 3.344° (−66%)</strong>; <strong>20.6 FPS @1280×704</strong> on one B200. Benchmark: 120 out-and-back trajectories where the camera reverses past the context window.</p>
+      <div class="takeaway A"><div class="h">What was special</div><p>A genuinely different memory mechanism: <em>test-time training</em> turns the network weights into the memory. Constant cost, no retrieval, no growing buffer — and the RLS whitening is the trick that stops smooth camera motion from overwriting what you saw earlier.</p></div>
+    </section>
+
+    <!-- DV WorldCrafter -->
+    <section class="lesson A gmark" id="dv-worldcrafter">
+      <div class="lhead"><span class="lnum">★</span><h3>WorldCrafter — implicit, pose-queryable 3-D memory<span class="gbadge">Send to Gabriele · 3 of 3</span></h3></div>
+      <div class="paperbar"><span class="pp"><b>WorldCrafter</b></span><span class="pp">Tencent ARC + PKU</span><span class="pp">2026 (preprint)</span><a class="link" href="https://arxiv.org/abs/2609.24984">arXiv 2609.24984 →</a></div>
+      <div class="gbanner"><div class="h">★ Consistency paper for Gabriele — 3 of 3</div><p>Sub-problem: <b>memory</b> (cheapest). Compresses history into an implicit code and reads out a <em>fixed</em> 4 memory frames per view. <b>Full code released:</b> <a href="https://github.com/TencentARC/WorldCrafter">github.com/TencentARC/WorldCrafter</a> — real snippet below.</p></div>
+      <p>Consistency, Track A. Instead of storing frames (WorldMem) or weights (World-T3), WorldCrafter encodes the whole history into an <strong>implicit 3-D-aware representation</strong> with a geometry transformer, then — given the camera you're about to move to — reads out exactly <strong>4 fixed memory latent frames</strong>. Constant-size memory, cheapest per-chunk cost of the three.</p>
+      <div class="setup tablewrap"><table>
+        <tbody>
+          <tr><td>Model</td><td>Wan VAE + a custom <code>WorldCrafterTransformer3DModel</code> DiT (flow matching). Memory encoder = <strong>VGGT</strong> (geometry transformer) + a DINO tail.</td></tr>
+          <tr><td>Data</td><td>OSP + DL3DV-10K + synthetic MIND videos; evaluated at 640×384 on 145 scenes.</td></tr>
+          <tr><td>Training</td><td>4-stage (context adaptation → camera control → memory warm-up → joint). A distilled <strong>WorldCrafter-Fast</strong> (6 steps) runs real-time.</td></tr>
+          <tr><td>Special</td><td>9 source views → encode → <strong>4 target-view memory latents</strong> (constant size); memory processing <strong>0.062 s/chunk vs 1.346 s</strong> for depth-based memory (<b>21.7× faster</b>).</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">Architecture</span></h4>
+      <figure class="diagram"><pre>  history (9 source views + poses) ─► VGGT + DINO 3D backbone ─► scene features R
+                                                   │
+          camera poses from the UPCOMING trajectory (slots 2,4,6,8)
+                                                   ▼
+              OutputLayer: Conv3d 768→16  ─►  4 target-view "memory latents" (M)
+                                                   │
+                    [ M ; z_recent ; z_t ]  ─► WorldCrafter DiT ─► next chunk</pre>
+        <figcaption>Memory is a fixed 4-frame readout conditioned on where you're going — not the whole past. No explicit depth warping.</figcaption>
+      </figure>
+      <h4><span class="mk">Key equations</span></h4>
+      <div class="eq"><span class="en">encode</span>R = Φ( z^h , C^h )   <span class="ec">9 history latents z^h + their cameras C^h → implicit scene code R</span></div>
+      <div class="eq"><span class="en">readout + fuse</span>M = Readout( R , poses_target ) ;   input = [ M ; z^recent ; z_t ]   <span class="ec">4 memory frames, concatenated into DiT self-attention</span></div>
+      <div class="codeblock"><div class="cap">Real repo code — implicit memory read-out (WorldCrafter · repencoder/output_layer.py)</div><pre>class OutputLayer(nn.Module):
+    def __init__(self, config):
+        # 768-d scene features  →  16-channel latents (4 target-view memory frames)
+        self.proj = nn.Conv3d(config.scene_dim, config.latent_channels,   # 768 -> 16
+                              kernel_size=config.output_kernel, stride=1, padding=0)
+    def forward(self, features):              # features: [B, 768, target_views=4, 48, 80]
+        t, h, w = self.config.output_kernel   # (3, 3, 3)
+        padded = F.pad(features, (w//2, w//2, h//2, h//2, t//2, t//2), mode="replicate")
+        latent = self.proj(padded)            # -> [B, 16, 4, 48, 80]  == "memory4"
+        return latent
+# config: source_views=9, target_views=4, latent_channels=16, scene_dim=768, target_slots=(2,4,6,8)</pre></div>
+      <h4><span class="mk">Results</span></h4>
+      <p>LPIPS <strong>0.255</strong> (Fast <strong>0.186</strong>) vs 0.487 for the best baseline (Lyra 2.0); PSNR <strong>18.0</strong> (Fast <strong>20.9</strong>) vs 14.05; MEt3R <strong>0.166</strong> (Fast 0.129) vs 0.334 — ~48% LPIPS reduction. <strong>Fast = 16 FPS</strong> on 4 GPUs (6 steps).</p>
+      <div class="takeaway A"><div class="h">What was special</div><p>The cheapest persistent memory of the three: a geometry transformer compresses the past, and a <em>pose-guided</em> read-out returns a constant 4 frames for exactly the view you need — 21.7× faster memory processing than depth-based approaches, with a real-time distilled variant.</p></div>
+    </section>
+
+    <!-- DV Spatia -->
+    <section class="lesson A" id="dv-spatia">
+      <div class="lhead"><span class="lnum">V3</span><h3>Spatia — an explicit 3-D point cloud as memory</h3></div>
+      <div class="paperbar"><span class="pp"><b>Spatia</b></span><span class="pp">Microsoft Research</span><span class="pp">CVPR 2026</span><a class="link" href="https://arxiv.org/abs/2512.15716">arXiv 2512.15716 →</a></div>
+      <p>Consistency, Track A. Where WorldMem stores frames and WorldCrafter stores an implicit code, Spatia stores an <em>explicit 3-D point cloud</em> of the static scene, updates it by SLAM as it generates, and renders it back into each new clip — so revisited geometry is literally re-projected, not re-hallucinated.</p>
+
+      <h4><span class="mk">How it works, in plain terms</span></h4>
+      <p><strong>The problem.</strong> An interactive model only "sees" its last few frames. Explore a room, pan away for a while, then look back — the room has fallen out of that short window, so an ordinary model <em>re-invents</em> it (new furniture, your edits gone). The picture can be sharp; it has simply <em>forgotten</em>. Spatia's answer is to give the model an external memory that is not frames but <strong>geometry</strong>.</p>
+      <p><strong>The core idea.</strong> Keep one persistent <em>3-D point cloud</em> of the static scene off to the side. Whenever you need a new clip, don't ask the model to "remember" — instead <em>render</em> that point cloud from the camera you're about to move to, and hand the rendering to the generator as a hard constraint it must match. Revisits become a re-projection of real stored geometry, not a fresh guess.</p>
+      <p><strong>The loop (clip by clip).</strong></p>
+      <ul>
+        <li><strong>Bootstrap.</strong> From the first frame, <em>MapAnything</em> estimates a 3-D point cloud of the scene. Moving things (people, cars) are detected and <em>removed</em>, so the memory holds only the fixed world.</li>
+        <li><strong>Condition.</strong> For the next clip, take the upcoming <em>camera trajectory</em> (this is the "action"). Render the point cloud from those target viewpoints → a 2-D image with holes where geometry is still unknown (zero-filled). Also render from the previous viewpoint, and retrieve up to <strong>7 past reference frames</strong> whose 3-D footprint overlaps the target (ranked by 3-D IoU). Feed all of it — text, reference frames, previous clip, and the two rendered "scene" projections — into the Wan2.2 DiT through its ControlNet branch, and denoise the new clip so it <em>agrees with</em> the re-projected geometry.</li>
+        <li><strong>Update.</strong> Run MapAnything again on everything generated so far to grow/refine the point cloud, masking moving objects with <em>SAM2</em> so only static geometry accumulates. This is the "SLAM" step. Then repeat.</li>
+      </ul>
+      <p><strong>Dynamic vs static (why both survive).</strong> The static world lives in the point cloud and is re-projected exactly on every revisit; <em>moving</em> entities are <em>not</em> frozen into the map — they are generated fresh each clip, conditioned on the static memory. So a walking person keeps walking, while the walls stay put.</p>
+      <p><strong>Why explicit memory is the point.</strong> Because the memory is a literal point cloud, it is (a) <em>exact</em> on revisit — geometry is rendered, not hallucinated; (b) <em>inspectable and editable</em> — you can move or delete objects in the cloud; and (c) reusable — it gives real camera control and lets you export the 3-D scene. Implicit-memory models (WorldCrafter, WorldPlay) get none of these for free. The cost is that Spatia runs <em>offline, clip-by-clip</em> — it is not real-time/interactive (see the bottom of this entry).</p>
+      <div class="setup tablewrap"><table>
+        <tbody>
+          <tr><td>Model</td><td>Wan2.2 (5B) DiT, flow matching; 81 frames for the first (image-conditioned) clip, 72 for later clips. 8 blocks, each a ControlNet block parallel to 4 main blocks.</td></tr>
+          <tr><td>Data</td><td>RealEstate (40K) + SpatialVID-HD (10K) at 720p.</td></tr>
+          <tr><td>Training</td><td>Stage 1: train ControlNet blocks 8k iters (LR 1e-5), main net frozen. Stage 2: fine-tune main blocks 5k iters (LR 1e-4, LoRA r=64), ControlNet frozen. Preceding-frame latents augmented with low-noise to match inference.</td></tr>
+          <tr><td>Special</td><td>MapAnything builds/updates the point cloud; dynamic objects removed (Keye-VL + ReferDINO at train, SAM2 at inference) so only static geometry persists; 3-D-IoU retrieval of up to K=7 reference frames.</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">Architecture</span></h4>
+      <figure class="diagram"><pre>  generated frames ──► MapAnything ──► STATIC point cloud  (dynamics removed)
+                                            │  (updated every clip = "SLAM")
+             render from target + preceding camera poses  │
+                     ▼                                     ▼
+   project point cloud to 2D (zero-fill holes)  ──►  scene tokens  X_{S_T}, X_{S_P}
+   retrieve K=7 refs by 3D-IoU overlap          ──►  reference tokens X_R
+   [ X_text ; X_R ; X_preceding ; X_{S_P} ; X_{S_T} ] ─► ControlNet‖DiT ─► next clip</pre>
+        <figcaption>Five token streams feed the generator; the two "scene" streams are the rendered point cloud — explicit geometry the model must agree with.</figcaption>
+      </figure>
+      <h4><span class="mk">Key equations</span></h4>
+      <div class="eq"><span class="en">flow-matching loss</span>L = E_{t, x_0, X_T} ‖ v_t − u_t ‖²,   u_t = dx_t/dt,   x_t = (1−t)·x_0 + t·X_T</div>
+      <div class="eq"><span class="en">retrieval</span>refs = top-K_{K=7}  IoU_3D( render(cloud, pose_ref), render(cloud, pose_target) )</div>
+      <div class="codeblock"><div class="cap">Iterative generation with spatial memory</div><pre>cloud = MapAnything(first_frame);  cloud = remove_dynamic(cloud)
+clips = [first_clip]
+while exploring:
+    pose_T = next_camera_trajectory()
+    scene_T = project2d(render(cloud, pose_T))         # target-view geometry
+    refs    = topK_by_IoU3D(cloud, pose_T, K=7)        # relevant past frames
+    scene_P = project2d(render(cloud, pose_prev))
+    clip = DiT(text, refs, prev_clip, scene_P, scene_T)  # flow-matching denoise
+    clips.append(clip)
+    cloud = MapAnything(all_frames(clips))             # SLAM update
+    cloud = mask_dynamic(cloud, SAM2)                  # keep static only</pre></div>
+      <div class="takeaway A"><div class="h">What was special</div><p>An <em>explicit, editable</em> 3-D memory with dynamic/static disentanglement: the static world is a point cloud you re-render (so revisits are geometrically exact), while moving things are generated fresh. It also unlocks real camera control and 3-D-aware editing for free.</p><p><strong>Limitation (and an open opening):</strong> it runs <em>offline, clip-by-clip</em> on a 5B generator with SLAM in the loop — <em>not</em> real-time or interactive. Making this explicit geometric memory stream at frame rate (causalize + distill the generator, incremental SLAM + splat rendering) is an open, publishable direction: no one yet has a real-time interactive world model with <em>explicit, editable</em> 3-D memory.</p></div>
+    </section>
+
+    <!-- DV WMReward -->
+    <section class="lesson B" id="dv-wmreward">
+      <div class="lhead"><span class="lnum">V4</span><h3>WMReward — a latent world model as a physics critic</h3></div>
+      <div class="paperbar"><span class="pp"><b>WMReward</b></span><span class="pp">Meta FAIR</span><span class="pp">CVPR 2026 · ICCV'25 Physics Challenge winner</span><a class="link" href="https://arxiv.org/abs/2601.10553">arXiv 2601.10553 →</a></div>
+      <p>Physics, Track B. The cleanest bridge from V-JEPA (Lesson 11) to a generator: no retraining, just use V-JEPA-2 as a <em>reward</em> at inference. A physically-implausible video "surprises" V-JEPA (its future-frame prediction is wrong); low surprise = high reward, used to select or steer samples.</p>
+      <div class="setup tablewrap"><table>
+        <tbody>
+          <tr><td>Model</td><td>No new model trained. Reward = frozen V-JEPA-2 (ViT encoder E_θ + predictor P_φ). Applied on top of existing generators: MAGI-1 24B, a Stable-Video-Diffusion-derived vLDM 5B, and Sora 2 (API).</td></tr>
+          <tr><td>Data</td><td>None for training (inference-time method). Evaluated on PhysicsIQ (i2v / v2v continuation) and VideoPhy (t2v).</td></tr>
+          <tr><td>Training</td><td>Zero. Compute is spent at <em>test time</em> (best-of-N and/or reward guidance).</td></tr>
+          <tr><td>Special</td><td>"Surprise" reward beats VideoMAE (pixel) and VLM (Qwen-VL) rewards; +5.68 vLDM, +4.13 Sora 2, +6.78 MAGI-1 on PhysicsIQ; 62.64% to win the ICCV 2025 challenge.</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">Architecture</span></h4>
+      <figure class="diagram"><pre>  generated video x ──► slide a window of length C+M over time
+     context frames x[k-C+1 : k]                future frames x[k-C+1 : k+M]
+            │                                              │
+       E_θ encode                                     E_θ encode
+            │                                              │
+       P_φ predict future latent  ẑ_k        actual latent  z_k
+            └──────────────► cosine surprise  (1 − cos(ẑ_k, z_k))  ◄──┘
+                              average over windows  ⇒  reward r(x)
+  use r(x):  Best-of-N (pick max)   and/or   ∇_x r (guide denoising)</pre>
+        <figcaption>V-JEPA predicts the near future from the recent past; the gap between prediction and reality is the physics-implausibility signal.</figcaption>
+      </figure>
+      <h4><span class="mk">Key equations</span></h4>
+      <div class="eq"><span class="en">reward (Eq. 6)</span>r(x) = (1/|K|) · Σ_{k∈K} ( 1 − cos( ẑ_k^fut , z_k^fut ) )   <span class="ec">lower surprise ⇒ higher reward</span></div>
+      <div class="eq"><span class="en">predicted future</span>ẑ_k = P_φ( Δ_m , E_θ( x^{k-C+1 : k} ) )   <span class="ec">predict masked future from context C</span></div>
+      <div class="eq"><span class="en">actual future</span>z_k = E_θ( x^{k-C+1 : k+M} )   <span class="ec">compare positions C+1 … C+M</span></div>
+      <div class="codeblock"><div class="cap">Best-of-N  and  reward guidance</div><pre># Best-of-N: generation stays untouched, just score and pick
+cands = [ generator.sample() for _ in range(N) ]
+best  = argmax(cands, key = r)                     # r = V-JEPA surprise reward
+
+# Guidance: nudge each denoising step up the reward gradient
+x_t = noise
+for t in schedule:
+    x0_hat = denoise_to_clean(x_t, t)
+    x_t    = ddim_step(x_t, t) + lambda * grad(r(x0_hat), x_t)   # ∇_x r steering
+# Combined (∇+BoN): guide N candidates, then pick the best</pre></div>
+      <div class="takeaway B"><div class="h">What was special</div><p>It turns a <em>non-generative</em> world model (V-JEPA 2, which can't render) into a physics referee for any generator — training-free, generator-agnostic, and validated by winning a public challenge. The build-on is obvious: use the same reward at <em>training</em> time.</p></div>
+    </section>
+
+    <!-- DV NGFF -->
+    <section class="lesson B" id="dv-ngff">
+      <div class="lhead"><span class="lnum">V5</span><h3>Neural Gaussian Force Fields — learned physics on 3-D Gaussians</h3></div>
+      <div class="paperbar"><span class="pp"><b>Neural Gaussian Force Fields</b></span><span class="pp">PKU (Yixin Zhu)</span><span class="pp">ICLR 2026</span><a class="link" href="https://arxiv.org/abs/2602.00148">arXiv 2602.00148 →</a></div>
+      <p>Physics, Track B. Instead of regressing object state (NewtonGen) or calling a real engine (PSIVG), NGFF learns a <em>force field</em> over a scene of 3-D Gaussians and integrates it with a differentiable ODE — fast, contact-aware, and trained on a large synthetic collision set it also releases.</p>
+      <div class="setup tablewrap"><table>
+        <tbody>
+          <tr><td>Model</td><td>3-D Gaussians (perception) + a neural force field: an Interaction Network (hierarchical PointNet, branch–trunk) for inter-object forces + a StressNet (shared MLPs + max-pool) for soft-body stress.</td></tr>
+          <tr><td>Data</td><td>Stage 1 on WildRGBD (real, feed-forward reconstruction); Stage 2 on MPM synthetic dynamics. Ships <strong>GSCollision</strong>: 640k rendered videos (~4 TB), multi-material, multi-object.</td></tr>
+          <tr><td>Training</td><td>Two-stage, decoupled. Stage 2 minimizes MSE between predicted and ground-truth Gaussian configurations. Neural ODE via torchdiffeq (Euler, step 2e-2). 8×H100, 1001 epochs, LR 1e-5→1e-7.</td></tr>
+          <tr><td>Special</td><td>~2 orders of magnitude faster than prior Gaussian simulators; fully differentiable force→motion bridge.</td></tr>
+        </tbody>
+      </table></div>
+      <h4><span class="mk">Architecture</span></h4>
+      <figure class="diagram"><pre>  multi-view RGB ─► 3D Gaussians {x_q, ẋ_q, z_q}  (position, velocity, latent)
+        │
+        ▼   relational graph over Gaussians in contact N(q)
+   Interaction Net ─► global force  F(z_q)      (collisions, contact)
+   StressNet       ─► local stress Φ(·)         (soft-body deformation)
+        │
+        ▼   differentiable second-order Neural ODE  (Euler)
+   integrate ẋ, x over time  ─►  4D Gaussian trajectory  ─►  render video</pre>
+        <figcaption>Forces come from a learned operator over neighboring Gaussians; a differentiable ODE turns forces into motion, so the whole thing trains end-to-end.</figcaption>
+      </figure>
+      <h4><span class="mk">Key equations</span></h4>
+      <div class="eq"><span class="en">global force</span>F(z_q) = Σ_{i∈N(q)} W·( f_η(z_i) ⊙ f_φ(z_q) ) + b   <span class="ec">neighbors in contact exchange info by element-wise product ⊙</span></div>
+      <div class="eq"><span class="en">local stress</span>Φ( F_latent(z_q), CAM, x_q, ẋ_q )   <span class="ec">CAM = contact-area mask; per-point soft-body stress</span></div>
+      <div class="eq"><span class="en">integration</span>ẋ(t) = ẋ(0) + ∫₀ᵗ F(z_q(t)) dt,   x(t) = x(0) + ∫₀ᵗ ẋ(t) dt</div>
+      <div class="codeblock"><div class="cap">Differentiable rollout + training step</div><pre>def rollout(gaussians, T):
+    traj = [gaussians]
+    s = state(gaussians)                       # positions + velocities
+    for t in range(T):
+        F = interaction_net(neighbors(s)) + stress_net(contact_mask(s))
+        s = neural_ode_step(s, F, dt=2e-2)     # Euler, second-order
+        traj.append(render_state(s))
+    return traj
+
+# Stage-2 training on MPM synthetic data
+pred = rollout(gaussians, T)
+loss = mse(pred_gaussian_config, ground_truth_config)   # differentiable through ODE
+loss.backward();  opt.step()</pre></div>
+      <div class="takeaway B"><div class="h">What was special</div><p>Physics as a <em>learned, differentiable field</em> on an explicit 3-D representation — it gets contact/collision and soft-body stress that NewtonGen's single-object core misses, runs ~100× faster than classical Gaussian sims, and the GSCollision dataset is a reusable asset on its own.</p></div>
+    </section>
+
+  </main>
+</div>
+
+<footer><div class="in">
+  <p><strong>Sources &amp; method.</strong> Built from a date-anchored (Nov 2026) literature sweep plus ten per-paper deep-dives, each re-fetched from arXiv / official sources and read closely. Company systems (Genie, Cosmos, Oasis, Atlas) are tech reports / blogs, not peer-reviewed. A 28 Nov 2026 refresh added verified 2026 benchmark + method references (Orbia, WorldBench, GAUGE, Apple-π, PhysResponse, GeoFlip; World-T3, WorldTrace, WorldPlay, Momentum, WMReward, NEXUS, Neural Gaussian Force Fields, PhysStream, PhaseLock) — every added arXiv ID was individually fetched and confirmed to resolve.</p>
+  <p class="cav">⚠ VERIFY BEFORE CITING IN PRINT ·· items marked ⚠ in-lesson had numbers or internal names read from 2026 preprint HTML / secondary renders, not confirmed PDF tables (notably Matrix-Game 3.0 baseline tables, WorldCrafter component names + custom benchmark, PSIVG figures, Cosmos 3 limitations wording, Physical-Law decimals) ·· some leaderboard figures were read from mirrors ·· frontier release dates/versions move fast. Every arXiv link resolves to a verified paper.</p>
+</div></footer>
+
+<script>
+  // scroll-spy: highlight current lesson in the sidebar
+  var links = Array.prototype.slice.call(document.querySelectorAll('aside.toc a'));
+  var map = {};
+  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); map[id]=a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(l){ l.classList.remove('active'); });
+        var a = map[e.target.id]; if(a) a.classList.add('active');
+      }
+    });
+  }, {rootMargin:'-20% 0px -70% 0px', threshold:0});
+  document.querySelectorAll('section.lesson').forEach(function(s){ obs.observe(s); });
+</script>
