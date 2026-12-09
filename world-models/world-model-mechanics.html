@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Model Mechanics</title>
+<style>
+:root{
+  --bg:#f7f6f2;--panel:#ffffff;--panel-2:#f1efe8;--ink:#1d1d1b;--muted:#5f5d57;--line:#d8d4c8;
+  --accent:#0d6f7d;--cam:#b5561c;--cam-soft:#fbe9dc;--mem:#2f6fb5;--mem-soft:#e2edf9;
+  --key:#7a3fb0;--key-soft:#efe5f8;--txt:#3f7d3a;--txt-soft:#e5f2e2;--grad:#b3261e;--grad-soft:#fbe4e2;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141413;--panel:#1d1d1b;--panel-2:#252522;--ink:#ecebe6;--muted:#a6a39a;--line:#3a3934;
+  --accent:#38c1d0;--cam:#f0a06a;--cam-soft:#3a2416;--mem:#7fb2ee;--mem-soft:#172a40;
+  --key:#c39af0;--key-soft:#2d1f3d;--txt:#8fd18a;--txt-soft:#1b3119;--grad:#f28b82;--grad-soft:#3d1c1a;}}
+:root[data-theme="dark"]{
+  --bg:#141413;--panel:#1d1d1b;--panel-2:#252522;--ink:#ecebe6;--muted:#a6a39a;--line:#3a3934;
+  --accent:#38c1d0;--cam:#f0a06a;--cam-soft:#3a2416;--mem:#7fb2ee;--mem-soft:#172a40;
+  --key:#c39af0;--key-soft:#2d1f3d;--txt:#8fd18a;--txt-soft:#1b3119;--grad:#f28b82;--grad-soft:#3d1c1a;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+main{max-width:980px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:30px;margin:0 0 6px}
+h2{font-size:22px;margin:48px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:8px 0}
+.sub{color:var(--muted);margin-bottom:18px}
+.q{font-size:14px;color:var(--muted);font-style:italic;margin:0 0 10px}
+code,.m{font-family:var(--mono);font-size:.88em;background:var(--panel-2);padding:1px 5px;border-radius:4px}
+nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0}
+nav.toc a{color:var(--accent);text-decoration:none}
+nav.toc ol{margin:4px 0;padding-left:20px;columns:2;column-gap:28px}
+@media (max-width:640px){nav.toc ol{columns:1}}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;font-size:13px}
+.chip{padding:2px 9px;border-radius:999px;border:1px solid var(--line)}
+.c-cam{background:var(--cam-soft);border-color:var(--cam);color:var(--ink)}
+.c-mem{background:var(--mem-soft);border-color:var(--mem)}
+.c-key{background:var(--key-soft);border-color:var(--key)}
+.c-txt{background:var(--txt-soft);border-color:var(--txt)}
+.c-grad{background:var(--grad-soft);border-color:var(--grad)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.flow{display:flex;flex-direction:column;gap:0}
+.node{border:1.5px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--panel);font-size:14.5px}
+.node b{font-weight:650}
+.node .io{display:block;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
+.node.cam{border-color:var(--cam);background:var(--cam-soft)}
+.node.mem{border-color:var(--mem);background:var(--mem-soft)}
+.node.key{border-color:var(--key);background:var(--key-soft)}
+.node.txt{border-color:var(--txt);background:var(--txt-soft)}
+.node.grad{border-color:var(--grad);background:var(--grad-soft)}
+.node.dim{opacity:.75}
+.node.cam{box-shadow:inset 6px 0 0 var(--cam)}
+.node.cam.mem{box-shadow:inset 6px 0 0 var(--cam),inset -6px 0 0 var(--mem)}
+.node.mem:not(.cam){box-shadow:inset -6px 0 0 var(--mem)}
+.arr{text-align:center;color:var(--muted);font-size:17px;line-height:1.1;padding:2px 0}
+.arr small{font-size:11.5px;font-family:var(--mono)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cols3>*,.row>*{min-width:0}
+.memstack .card svg{max-width:560px;margin:4px 0 8px}
+@media (max-width:820px){.cols3{grid-template-columns:1fr}}
+.block{border:2px dashed var(--line);border-radius:12px;padding:10px;background:var(--panel-2)}
+.block .bt{font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.res{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;padding:1px 4px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel-2)}
+.tw{overflow-x:auto}
+.eq{font-family:var(--mono);background:var(--panel-2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0;font-size:14px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.take{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .mut{fill:var(--muted)}
+svg .ln{stroke:var(--muted);fill:none;stroke-width:1.5}
+svg .cam{stroke:var(--cam);fill:var(--cam-soft)}
+svg .mem{stroke:var(--mem);fill:var(--mem-soft)}
+svg .box{stroke:var(--line);fill:var(--panel)}
+svg .grad{stroke:var(--grad);fill:none;stroke-width:2}
+svg .real{stroke:var(--txt);fill:none;stroke-width:2.5}
+svg .fake{stroke:var(--key);fill:none;stroke-width:2.5}
+.note{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>World Model Mechanics</h1>
+<p class="sub">Camera encodings (with equations), discrete keys, each model drawn end to end, its memory, its full training recipe, the inside of one DiT block, and DMD / Self-Forcing / Context Forcing distillation, including what each paper actually does, for WorldPlay, WorldCrafter and World-T³. One diagram per question. WorldPlay and WorldCrafter facts are checked against their released code; World-T³ has no code, so its parts are reconstructed from the paper.</p>
+<p class="note">← Back to the <a href="world-models-course.html#pres-quickref" style="color:var(--accent)">World-Models course</a></p>
+
+<div class="legend">
+  <span class="chip c-cam">camera parameters enter here (orange stripe on the left)</span>
+  <span class="chip c-mem">memory enters here (blue stripe on the right)</span>
+  <span class="chip c-key">keyboard keys</span>
+  <span class="chip c-txt">text</span>
+  <span class="chip c-grad">gradient / training signal</span>
+</div>
+
+<nav class="toc"><b>Contents</b><ol start="0">
+  <li><a href="#notation">Notation: every symbol says which coordinate frame it lives in</a></li>
+  <li><a href="#q1">Camera parameters: K, R, T, the matrix P, and what T really is</a></li>
+  <li><a href="#q2">Four ways to hand the camera to a network (overview)</a></li>
+  <li><a href="#enc">Each camera encoding, step by step</a></li>
+  <li><a href="#q4">Discrete keys: only WorldPlay</a></li>
+  <li><a href="#pipe">Each model as one picture</a></li>
+  <li><a href="#q5">End to end at generation, per model</a></li>
+  <li><a href="#frames">Which coordinate frame each step runs in, per model</a></li>
+  <li><a href="#q6">Inside one DiT block, per model</a></li>
+  <li><a href="#mem">How memory works in each model</a></li>
+  <li><a href="#train">Training, start to finish, per model</a></li>
+  <li><a href="#q7">DMD: student, teacher, critic</a></li>
+  <li><a href="#dist">What each paper actually does for distillation</a></li>
+  <li><a href="#q8">Self-Forcing vs Context Forcing</a></li>
+  <li><a href="#q9">Why a memoryless teacher erodes memory, step by step</a></li>
+  <li><a href="#q10">Why Context Forcing is expensive and fragile</a></li>
+  <li><a href="#faq">Your questions, answered</a></li>
+  <li><a href="#efe">Robotics: the Embodied First Exam benchmark and a research direction</a></li>
+</ol></nav>
+
+<h2 id="notation">0 · Notation: every symbol says which coordinate frame it lives in</h2>
+<p class="q">Read this first. The rest of the page uses exactly these symbols.</p>
+<div class="tw"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><b>W</b></td><td>the <b>reference ("world") frame</b>: one fixed coordinate system shared by many frames. In practice it is <b>one chosen camera's frame</b> (which one is listed per model in section 7).</td></tr>
+<tr><td><b>C<sub>i</sub></b></td><td>the <b>camera frame</b> of frame i: origin at that camera's centre, z-axis = viewing direction (optical axis), x = image right, y = image down (OpenCV convention).</td></tr>
+<tr><td><b>L<sub>p</sub></b></td><td>the <b>ray-local frame</b> of patch p (UCPE only): origin at the camera centre, z-axis along patch p's own ray.</td></tr>
+<tr><td>X<sup>W</sup>, X<sup>C</sup></td><td>the <b>same 3-D point</b> written in W or in C. The superscript is the frame.</td></tr>
+<tr><td><b>o<sup>W</sup></b></td><td>the <b>camera centre written in W</b>. Written in its own camera frame it is always (0, 0, 0).</td></tr>
+<tr><td>d<sup>C</sup>, d<sup>W</sup></td><td>a pixel's <b>ray direction</b> (unit vector) written in C or in W</td></tr>
+<tr><td><b>R, T</b></td><td>the <b>pose</b>, written world-to-camera: X<sup>C</sup> = R·X<sup>W</sup> + T. Defined relative to W.</td></tr>
+<tr><td><b>K</b></td><td>the <b>intrinsics</b> (lens + sensor): camera frame → pixels. <b>Not tied to W</b>: it belongs to the camera.</td></tr>
+<tr><td>(u, v)</td><td>pixel column, row</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ Q1 -->
+<h2 id="q1">1 · Camera parameters: K, R, T, the matrix P, and what T really is</h2>
+<div class="card"><svg viewBox="0 0 900 230" role="img" aria-label="World point to camera to pixel">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" class="mut"/></marker></defs>
+  <rect x="20" y="60" width="200" height="110" rx="10" class="box"/>
+  <text x="120" y="92" text-anchor="middle" font-weight="600">World point X (in W)</text>
+  <text x="120" y="118" text-anchor="middle" class="mut" font-size="14">(x, y, z, 1)</text>
+  <text x="120" y="142" text-anchor="middle" class="mut" font-size="13">e.g. the fridge handle</text>
+  <line x1="222" y1="115" x2="338" y2="115" class="ln" marker-end="url(#ah)"/>
+  <text x="280" y="100" text-anchor="middle" font-size="14" font-weight="600">[R | T]</text>
+  <text x="280" y="140" text-anchor="middle" class="mut" font-size="12">pose: rotate + shift</text>
+  <rect x="340" y="60" width="200" height="110" rx="10" class="cam"/>
+  <text x="440" y="92" text-anchor="middle" font-weight="600">Camera coords (in C)</text>
+  <text x="440" y="118" text-anchor="middle" class="mut" font-size="14">(xc, yc, zc)</text>
+  <text x="440" y="142" text-anchor="middle" class="mut" font-size="13">zc = depth in front of lens</text>
+  <line x1="542" y1="115" x2="658" y2="115" class="ln" marker-end="url(#ah)"/>
+  <text x="600" y="100" text-anchor="middle" font-size="14" font-weight="600">K</text>
+  <text x="600" y="140" text-anchor="middle" class="mut" font-size="12">lens: fx, fy, cx, cy</text>
+  <rect x="660" y="60" width="220" height="110" rx="10" class="box"/>
+  <text x="770" y="92" text-anchor="middle" font-weight="600">Pixel</text>
+  <text x="770" y="118" text-anchor="middle" class="mut" font-size="14">(u, v) = (fx·xc/zc + cx, …)</text>
+  <text x="770" y="142" text-anchor="middle" class="mut" font-size="13">where it lands in the image</text>
+  <path d="M120 175 Q 450 230 770 175" class="ln" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <text x="450" y="222" text-anchor="middle" font-size="14" font-weight="600">P = lift(K) · [R | T]   (one 4×4 matrix)</text>
+</svg></div>
+<h3>1.1 The projection chain, with frames</h3>
+<div class="eq">① pose (W → C):     X^C = R · X^W + T                         metres, camera's own frame
+② lens (C → pixels):  K · X^C = (fx·xc + cx·zc,  fy·yc + cy·zc,  zc)   homogeneous pixel coords
+③ perspective divide:  u = fx·xc/zc + cx ,   v = fy·yc/zc + cy           2-D pixel
+P = lift(K)·[R|T] does ① and ② in one 4×4 matrix. The divide ③ is NOT in P (it isn't linear).</div>
+<ul>
+<li><b>After K you still divide by depth z<sub>c</sub></b>: that's what makes far things look small. Every point on one viewing ray lands on the same pixel.</li>
+<li><b>PRoPE never divides.</b> It uses P as a linear 4×4 operator on attention features (§3.3). <b>Plücker / UCPE go the other way</b> (pixel → ray, via K<sup>−1</sup>), so they never need the divide either.</li>
+</ul>
+
+<h3>1.2 Why K exists (lens + sensor)</h3>
+<div class="tw"><table><thead><tr><th>Entry</th><th>Physical meaning</th></tr></thead><tbody>
+<tr><td>fx, fy</td><td>focal length <b>in pixels</b> = focal length (mm) ÷ pixel size (mm). Set by zoom, sensor pixel size and resolution.</td></tr>
+<tr><td>cx, cy</td><td>where the optical axis hits the sensor (≈ image centre)</td></tr>
+</tbody></table></div>
+<p>Example: f = 4 mm on 2 µm pixels gives fx = 2000 px. A point at X<sup>C</sup> = (0.5, 0, 2) m lands at u = 2000·0.5/2 + 960 = <b>1460</b>. Zoom to f = 8 mm and it lands at 1960, off a 1920-wide image. <b>Same pose, different K, different image.</b></p>
+<p><b>Normalising K:</b> fx in pixels changes with resolution alone: 2000 at 1920 wide, 667 at 640 wide, the same lens. Dividing by the width gives 1.04 in both cases, which describes only the field of view. WorldPlay normalises fx, fy by image size and sets the principal point to 0. WorldCrafter's PRoPE code maps cx to cx/width − 0.5 (≈ 0).</p>
+
+<h3>1.3 R and T: two ways to write the same pose, and why T is <em>not</em> the camera's location</h3>
+<div class="eq">world-to-camera (w2c, "view matrix"):   X^C = R · X^W + T
+camera-to-world (c2w):                    X^W = Rᵀ · X^C + o^W
+Plug X^W = 0 (the world origin) into w2c  →  X^C = T      ⇒ T = where the WORLD ORIGIN appears, seen from the camera
+Plug the camera centre into w2c (its own coords are 0):   0 = R·o^W + T  ⇒  o^W = −R⁻¹·T = −Rᵀ·T</div>
+<div class="tw"><table><thead><tr><th>Example</th><th>o<sup>W</sup> (camera location in W)</th><th>R</th><th>T (w2c)</th><th>meaning of T</th></tr></thead><tbody>
+<tr><td>camera 2 m right of the W origin, not rotated</td><td>(2, 0, 0)</td><td>I</td><td>(−2, 0, 0)</td><td>"the world origin is 2 m to my left"</td></tr>
+<tr><td>same spot, turned to look toward −x (back at the origin)</td><td>(2, 0, 0)</td><td>rows (0,0,1), (0,1,0), (−1,0,0)</td><td>(0, 0, 2)</td><td>"the world origin is 2 m straight ahead"</td></tr>
+</tbody></table></div>
+<p>Same camera location, different T: T depends on the rotation too. Always recover the location as o<sup>W</sup> = −Rᵀ·T. <b>Only R, T refer to W; K does not.</b></p>
+
+<!-- ============================================================ Q2 -->
+<h2 id="q2">2 · Four ways to hand the camera to a network (overview)</h2>
+<div class="card"><svg viewBox="0 0 900 300" role="img" aria-label="Per frame vs per patch vs per pixel">
+  <g transform="translate(20,20)">
+    <text x="120" y="0" text-anchor="middle" font-weight="600" font-size="15">PRoPE: per FRAME</text>
+    <g>
+      <rect x="20" y="15" width="200" height="140" class="cam" rx="6"/>
+      <g class="mut" font-size="12">
+        <text x="70" y="55" text-anchor="middle">P</text><text x="120" y="55" text-anchor="middle">P</text><text x="170" y="55" text-anchor="middle">P</text>
+        <text x="70" y="95" text-anchor="middle">P</text><text x="120" y="95" text-anchor="middle">P</text><text x="170" y="95" text-anchor="middle">P</text>
+        <text x="70" y="135" text-anchor="middle">P</text><text x="120" y="135" text-anchor="middle">P</text><text x="170" y="135" text-anchor="middle">P</text>
+      </g>
+      <path d="M20 62H220M20 102H220M86 15V155M153 15V155" class="ln" opacity=".4"/>
+    </g>
+    <text x="120" y="185" text-anchor="middle" font-size="13">every patch of the frame gets</text>
+    <text x="120" y="203" text-anchor="middle" font-size="13">the <tspan font-weight="700">same</tspan> 4×4 matrix</text>
+    <text x="120" y="225" text-anchor="middle" font-size="12" class="mut">patch location comes from RoPE</text>
+  </g>
+  <g transform="translate(310,20)">
+    <text x="120" y="0" text-anchor="middle" font-weight="600" font-size="15">UCPE ray frame: per PATCH</text>
+    <rect x="20" y="15" width="200" height="140" class="cam" rx="6"/>
+    <path d="M20 62H220M20 102H220M86 15V155M153 15V155" class="ln" opacity=".4"/>
+    <g class="ln" stroke-width="1.6">
+      <path d="M53 40l-10 -8M120 40l0 -10M187 40l10 -8M53 82l-12 0M120 82l0 0M187 82l12 0M53 128l-10 8M120 128l0 10M187 128l10 8"/>
+    </g>
+    <circle cx="120" cy="82" r="3" class="mut"/>
+    <text x="120" y="185" text-anchor="middle" font-size="13">each patch gets <tspan font-weight="700">its own</tspan> 4×4 matrix:</text>
+    <text x="120" y="203" text-anchor="middle" font-size="13">a frame whose z-axis = that patch's ray</text>
+    <text x="120" y="225" text-anchor="middle" font-size="12" class="mut">+ an "up / latitude" map added to tokens</text>
+  </g>
+  <g transform="translate(600,20)">
+    <text x="140" y="0" text-anchor="middle" font-weight="600" font-size="15">Plücker map: per PIXEL</text>
+    <rect x="30" y="15" width="220" height="140" class="cam" rx="6"/>
+    <g font-size="11" class="mut">
+      <text x="140" y="60" text-anchor="middle">6 numbers at every pixel:</text>
+      <text x="140" y="82" text-anchor="middle">d = ray direction (3)</text>
+      <text x="140" y="104" text-anchor="middle">m = o × d, "moment" (3)</text>
+      <text x="140" y="126" text-anchor="middle">o = camera centre</text>
+    </g>
+    <text x="140" y="185" text-anchor="middle" font-size="13">an <tspan font-weight="700">image</tspan> of the camera:</text>
+    <text x="140" y="203" text-anchor="middle" font-size="13">6 channels, same grid as the frame</text>
+    <text x="140" y="225" text-anchor="middle" font-size="12" class="mut">fed like an image (conv / embedding)</text>
+  </g>
+</svg></div>
+<div class="tw"><table>
+<thead><tr><th>Encoding</th><th>Built from</th><th>Granularity</th><th>Written in frame</th><th>How the network uses it</th><th>Used by</th></tr></thead>
+<tbody>
+<tr><td><b>Raw K, R, T</b></td><td>—</td><td>one set per frame</td><td>R, T relative to W</td><td>the network must learn the projection maths itself</td><td>none of the three directly</td></tr>
+<tr><td><b>Plücker ray map</b></td><td>K, R, T</td><td>6 numbers <b>per pixel / latent cell</b></td><td><b>W</b></td><td>an image-like input (embedding / conv / adaLN, memory key, readout queries)</td><td>World-T³, WorldCrafter memory readout</td></tr>
+<tr><td><b>PRoPE matrix P</b></td><td>K, R, T</td><td>one 4×4 <b>per frame</b>, shared by its patches</td><td>maps W → pixels of C<sub>i</sub>, but only P<sub>i</sub>P<sub>j</sub><sup>−1</sup> is used, which doesn't depend on W</td><td>multiplies Q, K, V, O inside attention</td><td>WorldPlay DiT</td></tr>
+<tr><td><b>UCPE ray frame M<sub>p</sub></b></td><td>K (lens model), R, T</td><td>one 4×4 <b>per token</b></td><td>maps W → L<sub>p</sub>; only M<sub>i</sub>M<sub>j</sub><sup>−1</sup> is used</td><td>multiplies half of each head's Q, K, V, O inside a camera branch</td><td>WorldCrafter DiT</td></tr>
+</tbody></table></div>
+<div class="take"><b>What rays (Plücker, UCPE) give over raw K, R, T:</b> the geometry is computed <b>exactly, outside the network, for every token</b>: "this token looks along this line". The network never has to learn K<sup>−1</sup>, rotations and divisions. Lens and resolution disappear into the ray directions, values are well-scaled, and each token gets its own answer at its own location. One centre ray isn't enough: it misses roll (spin around the forward axis) and field of view, and the other rays would have to be computed again.</div>
+
+<!-- ============================================================ ENC -->
+<h2 id="enc">3 · Each camera encoding, step by step</h2>
+
+<h3>3.1 Raw K, R, T</h3>
+<p>About 16 numbers per frame (9 for R, 3 for T, 4 for K), fed through an MLP. Nothing ties them to a pixel. The scales are mixed (fx ≈ 1–2000, T in metres, R in [−1, 1]). Changing W or the units changes every number without changing the view.</p>
+
+<h3>3.2 Plücker ray map: everything in W</h3>
+<div class="eq">for pixel (u, v) of camera i:
+  d^C  = normalize( K⁻¹ · [u, v, 1]ᵀ )      ray direction in the CAMERA frame   (uses K)
+  d^W  = Rᵀ · d^C                            same direction in W                 (uses R)
+  o^W  = −Rᵀ · T                             camera centre in W                  (uses R and T)
+  m^W  = o^W × d^W                           moment, in W
+  Plücker(u, v) = (d^W, m^W) ∈ ℝ⁶            (WorldCrafter's code stores the order (m, d))</div>
+<div class="card"><svg viewBox="0 0 900 330" role="img" aria-label="Plücker moment geometry">
+  <defs><marker id="f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" class="mut"/></marker></defs>
+  <circle cx="330" cy="290" r="6" fill="currentColor" class="mut"/><text x="340" y="315" font-size="13" font-weight="600">O = reference origin</text>
+  <line x1="330" y1="290" x2="390" y2="290" class="ln" marker-end="url(#f1)"/><line x1="330" y1="290" x2="345" y2="240" class="ln" marker-end="url(#f1)" opacity=".6"/>
+  <circle cx="230" cy="190" r="9" class="cam"/><text x="196" y="215" font-size="13" font-weight="600">camera centre o</text>
+  <line x1="60" y1="230" x2="860" y2="40" class="ln" stroke-dasharray="6 4"/>
+  <line x1="230" y1="190" x2="330" y2="166" class="ln" stroke-width="3" marker-end="url(#f1)"/><text x="270" y="160" font-size="13" font-weight="600">d</text>
+  <text x="860" y="28" text-anchor="end" font-size="12.5">the pixel's ray, extended into an infinite line</text>
+  <circle cx="560" cy="111" r="6" fill="currentColor" class="mut"/><text x="565" y="135" font-size="12.5">any other point p on the line</text>
+  <circle cx="420" cy="145" r="8" class="cam" opacity=".7"/><text x="395" y="170" font-size="12" class="mut">camera moved forward along the ray: o′</text>
+  <line x1="330" y1="290" x2="302" y2="173" class="ln" stroke-dasharray="3 3" stroke-width="2"/><text x="225" y="250" font-size="12" text-anchor="end">shortest distance</text><text x="225" y="265" font-size="12" text-anchor="end">from O to the line = |m|</text><line x1="228" y1="255" x2="312" y2="225" class="ln" opacity=".4"/>
+  <g transform="translate(600,175)"><rect x="0" y="0" width="285" height="135" rx="8" class="cam"/>
+    <text x="142" y="24" text-anchor="middle" font-size="13" font-weight="600">Plücker code of this line</text>
+    <text x="14" y="48" font-size="12">d = direction (unit vector)</text>
+    <text x="14" y="70" font-size="12">m = o × d = p × d = o′ × d   (same for every point)</text>
+    <text x="14" y="92" font-size="12">m ⊥ the plane through O and the line</text>
+    <text x="14" y="114" font-size="12">|m| = distance from O to the line</text></g>
+</svg></div>
+<h3>Why the moment describes the line, not a starting point</h3>
+<div class="eq">every point of the ray:  p^W = o^W + s · d^W        (s = distance along the ray)
+p^W × d^W = (o^W + s·d^W) × d^W = o^W × d^W + s·(d^W × d^W) = o^W × d^W + 0
+⇒ every point on the line gives the same m^W</div>
+<ul>
+<li><b>Each ray physically starts at the camera centre o<sup>W</sup></b>. The W origin O is <b>not</b> where any ray starts; it's only the point m is measured from. |m| = the distance from O to the line, and m is perpendicular to the plane through O and the line.</li>
+<li><b>Numbers (all in W):</b> d<sup>W</sup> = (0, 0, 1). From o<sup>W</sup> = (2, 0, 0): m = (0, −2, 0). From the point (2, 0, 3) further along the ray: m = (0, −2, 0). <b>Same line, same code.</b> Without the move (o<sup>W</sup> = 0): m = (0, 0, 0). Same direction, different line.</li>
+<li><b>(o, d) vs (d, m):</b> both are valid. (o, d) names a starting point, so the same line has many descriptions; (d, m) has exactly one. Within one image every ray shares o<sup>W</sup>, so the full map still pins the camera centre: all the lines meet there.</li>
+<li><b>T is used:</b> it enters through o<sup>W</sup> = −Rᵀ·T, and so through m. The direction d uses only K and R, because a direction has no position.</li>
+<li><b>Why it must be W and not C<sub>i</sub>:</b> in its own frame every camera has o<sup>C</sup> = 0 and d<sup>C</sup> = K<sup>−1</sup>[u, v, 1]. Every frame would give the same map, with no pose information. Moving W changes all values, so each model fixes one W.</li>
+<li><b>As a memory key (World-T³):</b> the same pose gives the same map, and nearby poses give similar maps. The values match only for the <b>same line</b>, not for two cameras seeing one object from different places. So recall works when you return to roughly the same pose.</li>
+</ul>
+
+<h3>3.3 PRoPE (WorldPlay)</h3>
+<div class="eq">P_i = lift(K_i) · [R_i | T_i]        4×4: maps X^W to homogeneous pixel coords of camera i (no divide)
+q'_i = P_iᵀ q_i    k'_j = P_j⁻¹ k_j    v'_j = P_j⁻¹ v_j    out_i = P_i · Σ_j softmax(q'_i·k'_j) v'_j
+q'_i · k'_j = q_iᵀ (P_i P_j⁻¹) k_j                    P_i P_j⁻¹ = camera j → camera i
+move W by G (every R|T → R|T·G⁻¹):  P_i G⁻¹ (P_j G⁻¹)⁻¹ = P_i P_j⁻¹      ⇒ the choice of W cancels</div>
+<p><b>WorldPlay specifics:</b> P on <b>all 128 dims</b> of each head (32 copies of the 4×4 block), in a <b>separate</b> attention branch <b>without RoPE</b>. A second, normal branch carries the 3-D RoPE (time, row, col). Their outputs are added; the PRoPE projection starts at zero. Memory latents use <b>their own original P</b> (old camera), and new tokens use theirs.</p>
+
+<h3>3.4 UCPE ray frames, "relray + absmap" (WorldCrafter)</h3>
+<div class="eq">for token p (one patch of one latent frame) of camera i:
+  d^C  = UCM-unproject(token centre; FoV, ξ)        ray direction in C_i  (lens model, handles fisheye)
+  d^W  = R_c2w · d^C                                  in W  (here W = first frame of the chunk being generated)
+  y_cam^W = camera i's y-axis written in W (2nd column of R_c2w)
+  z = d^W ,   x = normalize(y_cam^W × z) ,   y = z × x          the axes of L_p, written in W
+  M_p = | R_rayᵀ   −R_rayᵀ · o^W |    with R_ray = [x y z]       maps X^W → X^{L_p}
+        |   0           1        |</div>
+<div class="card"><svg viewBox="0 0 900 250" role="img" aria-label="Building the UCPE ray frame">
+  <defs><marker id="f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" class="mut"/></marker></defs>
+  <g font-size="12">
+  <g transform="translate(20,20)"><text x="90" y="0" text-anchor="middle" font-weight="600">① ray direction</text><circle cx="40" cy="120" r="7" class="cam"/><line x1="40" y1="120" x2="160" y2="80" class="ln" stroke-width="3" marker-end="url(#f2)"/><text x="150" y="70">z = d</text><text x="90" y="200" text-anchor="middle" class="mut">from the lens model</text></g>
+  <g transform="translate(240,20)"><text x="90" y="0" text-anchor="middle" font-weight="600">② camera's own y-axis</text><circle cx="40" cy="120" r="7" class="cam"/><line x1="40" y1="120" x2="160" y2="80" class="ln" stroke-width="2" opacity=".5"/><line x1="40" y1="120" x2="40" y2="40" class="ln" stroke-width="2.5" marker-end="url(#f2)"/><text x="48" y="45">cam_y</text><text x="90" y="200" text-anchor="middle" class="mut">"up/down" of the whole camera</text></g>
+  <g transform="translate(460,20)"><text x="90" y="0" text-anchor="middle" font-weight="600">③ x = normalize(cam_y × z)</text><circle cx="40" cy="120" r="7" class="cam"/><line x1="40" y1="120" x2="160" y2="80" class="ln" stroke-width="2" opacity=".5"/><line x1="40" y1="120" x2="40" y2="40" class="ln" stroke-width="2" opacity=".5"/><line x1="40" y1="120" x2="95" y2="170" class="ln" stroke-width="2.5" marker-end="url(#f2)"/><text x="100" y="178">x</text><text x="90" y="200" text-anchor="middle" class="mut">⊥ to both: fixes the spin</text></g>
+  <g transform="translate(680,20)"><text x="100" y="0" text-anchor="middle" font-weight="600">④ y = z × x, origin = o</text><circle cx="40" cy="120" r="7" class="cam"/><line x1="40" y1="120" x2="160" y2="80" class="ln" stroke-width="2.5" marker-end="url(#f2)"/><text x="150" y="70">z</text><line x1="40" y1="120" x2="95" y2="170" class="ln" stroke-width="2.5" marker-end="url(#f2)"/><text x="100" y="178">x</text><line x1="40" y1="120" x2="20" y2="50" class="ln" stroke-width="2.5" marker-end="url(#f2)"/><text x="6" y="45">y</text><text x="100" y="200" text-anchor="middle" class="mut">M_p = | Rᵀ  −Rᵀo |, R = [x y z]</text><text x="100" y="216" text-anchor="middle" class="mut">         |  0     1  |</text></g>
+  </g>
+</svg></div>
+<div class="card"><svg viewBox="0 0 900 220" role="img" aria-label="Relative transform between two ray frames">
+  <defs><marker id="f3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" class="mut"/></marker></defs>
+  <g font-size="12">
+  <circle cx="120" cy="150" r="8" class="cam"/><text x="80" y="180">patch i (camera A)</text><line x1="120" y1="150" x2="230" y2="110" class="ln" stroke-width="2.5" marker-end="url(#f3)"/><text x="235" y="108">ray i</text>
+  <circle cx="420" cy="170" r="8" class="cam"/><text x="380" y="200">patch j (camera B)</text><line x1="420" y1="170" x2="500" y2="90" class="ln" stroke-width="2.5" marker-end="url(#f3)"/><text x="505" y="88">ray j</text>
+  <path d="M230 100 C 300 40, 420 40, 480 85" class="ln" stroke-dasharray="5 4" marker-end="url(#f3)"/><text x="355" y="38" text-anchor="middle" font-weight="600">M_i · M_j⁻¹ = "ray j, seen from ray i's own frame"</text>
+  <g transform="translate(600,40)"><rect x="0" y="0" width="285" height="140" rx="8" class="cam"/>
+    <text x="142" y="24" text-anchor="middle" font-weight="600">why the reference cancels</text>
+    <text x="14" y="50">move the reference by G:</text>
+    <text x="14" y="72">M_i → M_i G⁻¹ ,  M_j → M_j G⁻¹</text>
+    <text x="14" y="94">M_i G⁻¹ (M_j G⁻¹)⁻¹ = M_i G⁻¹ G M_j⁻¹</text>
+    <text x="14" y="116">                    = M_i M_j⁻¹   unchanged</text></g>
+  </g>
+</svg></div>
+<h3>3.5 The split head: camera and in-image position in ONE attention (WorldCrafter's camera branch)</h3>
+<div class="card">
+<svg viewBox="0 0 900 185" role="img" aria-label="Split head layout">
+  <g font-size="12.5">
+  <text x="20" y="20" font-weight="600" font-size="13.5">one head of the camera branch = 128 numbers (5 heads × 128 = 640)</text>
+  <rect x="20" y="35" width="430" height="60" rx="6" class="cam"/><text x="235" y="60" text-anchor="middle" font-weight="600">dims 0–63: ray-frame part</text><text x="235" y="80" text-anchor="middle">16 blocks of 4, each × token's 4×4 matrix M_p</text>
+  <rect x="455" y="35" width="210" height="60" rx="6" class="box"/><text x="560" y="60" text-anchor="middle" font-weight="600">dims 64–95</text><text x="560" y="80" text-anchor="middle">RoPE over patch COLUMN</text>
+  <rect x="670" y="35" width="210" height="60" rx="6" class="box"/><text x="775" y="60" text-anchor="middle" font-weight="600">dims 96–127</text><text x="775" y="80" text-anchor="middle">RoPE over patch ROW</text>
+  <text x="20" y="125">query: ×M_iᵀ | RoPE(col_i) | RoPE(row_i)     key and value: ×M_j⁻¹ | RoPE(col_j) | RoPE(row_j)     output: ×M_i | inverse RoPE</text>
+  <text x="20" y="150" class="mut">no TIME part here: tokens of different latent frames differ through their ray frames (each latent frame has its own pose);</text><text x="20" y="168" class="mut">time RoPE lives in the main self-attention, which runs in parallel</text>
+  </g>
+</svg></div>
+<div class="eq">score(i, j) = q'_i · k'_j          (a dot product is a sum over the 128 dims, so it splits by part)
+            = Σ_{dims 0–63}  q_i^cam ᵀ (M_i M_j⁻¹) k_j^cam        ← how ray j sits relative to ray i
+            + Σ_{dims 64–95} f(col_i − col_j)                       ← column distance in the image
+            + Σ_{dims 96–127} g(row_i − row_j)                      ← row distance in the image
+one softmax over this total → one set of attention weights that depends on all three at once</div>
+<div class="tw"><table><thead><tr><th>Design</th><th>How camera and position are combined</th></tr></thead><tbody>
+<tr><td>WorldCrafter camera branch</td><td>one attention, split head: half ray frame + quarter column RoPE + quarter row RoPE, no time; <b>new-chunk tokens only</b>. It runs <b>in parallel</b> with the main self-attention (3-D RoPE: time, row, col, over all tokens), and the two outputs are summed.</td></tr>
+<tr><td>Original PRoPE paper</td><td>the same split-head recipe, with per-<b>frame</b> projective P (includes K)</td></tr>
+<tr><td>WorldPlay</td><td><b>two separate attentions</b>: a PRoPE branch (P on all 128 dims, no RoPE) and a main branch (3-D RoPE), outputs added</td></tr>
+</tbody></table></div>
+<p><b>absmap:</b> per token, the world "up" direction seen in that ray's frame (2 numbers) and the ray's latitude atan2(−Y, √(X²+Z²)) of d<sup>W</sup> (1 number). A linear layer embeds them and adds them to the tokens before the branch's Q/K/V. This cue is <b>absolute with respect to W's vertical axis</b>.</p>
+<p><b>Pinhole vs unified camera model (UCM):</b> pinhole uses d<sup>C</sup> ∝ K<sup>−1</sup>[u, v, 1] (a flat image plane, no strong distortion). UCM projects onto a unit sphere first, then onto the image plane from a point shifted by ξ. ξ = 0 is the pinhole model; larger ξ models wide-angle and fisheye lenses.</p>
+<p><b>Is transform-in-attention standard?</b> It's one family (GTA, PRoPE, UCPE). The more common way in video models is to <b>add / concatenate a Plücker map</b> to the tokens, or use it to <b>modulate</b> features (adaLN). It's "custom" because each token's Q, K, V and output must be multiplied by its own matrix around the attention call.</p>
+
+<h3>3.6 CamAdaLN (World-T³)</h3>
+<div class="eq">Π = Plücker map in W (W = frame 0 of the whole video), 6 × 44 × 80 per latent frame
+Π → embedding → per-token γ(Π), β(Π);     h ← (1 + γ) ⊙ h + β     (every block; zero-initialised output; rank-512 module)</div>
+
+<h3>3.7 Which grid the rays are computed on</h3>
+<div class="tw"><table><thead><tr><th>Encoding</th><th>Pose used</th><th>Grid</th><th>Frame W</th></tr></thead><tbody>
+<tr><td>UCPE (WorldCrafter DiT)</td><td>one per latent frame (every 4th video frame)</td><td>DiT token grid, 24 × 40 per latent frame</td><td>first frame of the chunk being generated</td></tr>
+<tr><td>Plücker (WorldCrafter memory readout)</td><td>4 target poses of the new chunk</td><td>pixel grid 384 × 640 (fixed nominal intrinsics) → 8×8 conv → 48 × 80 queries</td><td>camera of the newest history latent, translations ÷ scene scale</td></tr>
+<tr><td>Plücker (World-T³)</td><td>one per latent frame</td><td>latent grid 44 × 80</td><td>frame 0 of the whole video</td></tr>
+<tr><td>PRoPE (WorldPlay)</td><td>one per latent frame</td><td>— (one matrix per frame)</td><td>the trajectory's frame (cancels in P<sub>i</sub>P<sub>j</sub><sup>−1</sup>)</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ Q4 -->
+<h2 id="q4">4 · Discrete keys: only WorldPlay</h2>
+<p class="q">Only WorldPlay uses keys? How does it know what a key means? Where do keys enter? Doesn't it also get the camera, isn't that the same thing?</p>
+<p><b>Only WorldPlay feeds keys into the model.</b> WorldCrafter's keyboard is a UI that is converted into a camera trajectory before the model sees anything. World-T³ takes a camera trajectory only.</p>
+<div class="card"><div class="flow">
+  <div class="node key"><b>User presses keys</b> for each latent (4 video frames)<span class="io">move ∈ {none, W, A, S, D, W+A, W+D, S+A, S+D}   look ∈ {none, ←, →, ↑, ↓, 4 diagonals}</span></div>
+  <div class="arr">↓</div>
+  <div class="node key"><b>One class id per latent</b><span class="io">action = move_id × 9 + look_id   → 0 … 80   (generate.py:41-51, 281)</span></div>
+  <div class="arr">↓</div>
+  <div class="node key"><b>action_in</b>: sinusoid embedding → MLP (last layer zero-initialised)</div>
+  <div class="arr">↓ <small>added to</small></div>
+  <div class="node"><b>time_in(t)</b>: diffusion timestep embedding<span class="io">vec = time_in(t) + action_in(action)    (per latent, broadcast to its tokens)</span></div>
+  <div class="arr">↓</div>
+  <div class="node key"><b>adaLN in every block + final layer</b>: vec produces shift, scale and gate for that latent's tokens</div>
+</div></div>
+<div class="row">
+  <div class="card"><b>How it learns what "W" means.</b> Purely from training pairs. Game recordings have real key presses. For videos with camera poses, keys are <b>derived</b> by thresholding the pose change between latents (e.g. moving forward beyond a threshold → "W", rotation &gt; 0.05° → a look key). Videos with only keys get poses derived as fixed steps (0.08 units and 3° per latent). After many (key, video) pairs, "W" reliably comes with forward motion.</div>
+  <div class="card"><b>Keys and camera together ("Dual Action").</b> The same user input is given both ways. <b>Keys</b> are scale-free and train stably, but can't say "how far". <b>Camera poses</b> are exact and are needed for memory retrieval, but pose-only training is unstable because pose scale differs between datasets. Keys go through <b>adaLN</b>; poses go through the <b>PRoPE attention branch</b> and the retriever.</div>
+</div>
+
+
+<h2 id="pipe">5 · Each model as one picture</h2>
+<p class="q">The whole generation loop for one chunk, drawn. Each input runs in its own lane into its own port on the DiT. Circled numbers give the order inside a DiT block.</p>
+<p class="note"><b>Coordinate frames in these drawings:</b> WorldPlay's camera poses are in the trajectory frame W<sub>traj</sub> (retrieval runs in the upcoming camera's frame). WorldCrafter uses the whole video's first frame for retrieval, the newest history latent's camera for the memory network, and the first frame of the chunk being generated for the UCPE branch. World-T³ uses frame 0 everywhere. Details in §7.</p>
+<svg width="0" height="0" style="position:absolute"><defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" class="mut"/></marker></defs></svg>
+
+<h3>WorldPlay (one chunk = 4 latents = 16 frames)</h3>
+<div class="card"><svg viewBox="0 0 900 385" role="img" aria-label="WorldPlay pipeline">
+  <text x="665" y="14" text-anchor="middle" font-size="14" font-weight="700">DiT (HunyuanVideo-1.5, ≈8B)</text>
+  <rect x="570" y="22" width="190" height="300" rx="10" class="box" style="stroke-width:2"/>
+  <rect x="10" y="30" width="140" height="40" rx="8" style="stroke:var(--key);fill:var(--key-soft)"/><text x="80" y="48" text-anchor="middle" font-size="13" font-weight="600">Keys</text><text x="80" y="63" text-anchor="middle" font-size="11">81 classes / latent</text>
+  <line x1="150" y1="50" x2="582" y2="50" class="ln" marker-end="url(#pa)"/>
+  <rect x="582" y="35" width="166" height="30" rx="5" style="stroke:var(--key);fill:var(--key-soft)"/><text x="665" y="55" text-anchor="middle" font-size="11.5">① adaLN( t + keys )</text>
+  <rect x="10" y="100" width="140" height="40" rx="8" class="cam"/><text x="80" y="118" text-anchor="middle" font-size="13" font-weight="600">Camera R, T, K</text><text x="80" y="133" text-anchor="middle" font-size="11">per latent → P</text>
+  <line x1="150" y1="120" x2="582" y2="120" class="ln" marker-end="url(#pa)"/>
+  <rect x="582" y="105" width="166" height="30" rx="5" class="cam"/><text x="665" y="125" text-anchor="middle" font-size="11.5">② PRoPE branch (new P)</text>
+  <line x1="270" y1="120" x2="270" y2="173" class="ln" marker-end="url(#pa)"/><text x="276" y="152" font-size="11" class="mut">poses</text>
+  <rect x="10" y="178" width="140" height="44" rx="8" class="mem"/><text x="80" y="197" text-anchor="middle" font-size="13" font-weight="600">Archive</text><text x="80" y="213" text-anchor="middle" font-size="11">all past latents + poses</text>
+  <line x1="150" y1="200" x2="200" y2="200" class="ln" marker-end="url(#pa)"/>
+  <rect x="200" y="175" width="140" height="50" rx="8" class="mem"/><text x="270" y="195" text-anchor="middle" font-size="12.5" font-weight="600">Retriever</text><text x="270" y="212" text-anchor="middle" font-size="11">view overlap → 20 latents</text>
+  <line x1="340" y1="200" x2="378" y2="200" class="ln" marker-end="url(#pa)"/>
+  <rect x="378" y="175" width="150" height="50" rx="8" class="mem"/><text x="453" y="195" text-anchor="middle" font-size="12.5" font-weight="600">Memory pass</text><text x="453" y="212" text-anchor="middle" font-size="11">t 0–19, old P → KV cache</text>
+  <line x1="528" y1="200" x2="582" y2="200" class="ln" marker-end="url(#pa)"/>
+  <rect x="582" y="185" width="166" height="30" rx="5" class="mem"/><text x="665" y="205" text-anchor="middle" font-size="11.5">② attention → memory KV</text>
+  <rect x="10" y="260" width="140" height="44" rx="8" style="stroke:var(--txt);fill:var(--txt-soft)"/><text x="80" y="279" text-anchor="middle" font-size="12.5" font-weight="600">Text + start image</text><text x="80" y="295" text-anchor="middle" font-size="11">encoded once → KV</text>
+  <line x1="150" y1="282" x2="582" y2="282" class="ln" marker-end="url(#pa)"/>
+  <rect x="582" y="267" width="166" height="30" rx="5" style="stroke:var(--txt);fill:var(--txt-soft)"/><text x="665" y="287" text-anchor="middle" font-size="11.5">② same attention → text KV</text>
+  <text x="665" y="240" text-anchor="middle" font-size="11" class="mut">input: noise for 4 latents (t 20–23)</text>
+  <text x="665" y="255" text-anchor="middle" font-size="11" class="mut">③ MLP · repeat for every block</text>
+  <text x="665" y="340" text-anchor="middle" font-size="11.5">× 4 denoising steps (50 + CFG before distillation)</text>
+  <line x1="760" y1="160" x2="790" y2="160" class="ln" marker-end="url(#pa)"/>
+  <rect x="790" y="135" width="100" height="50" rx="8" class="box"/><text x="840" y="156" text-anchor="middle" font-size="12" font-weight="600">4 clean</text><text x="840" y="172" text-anchor="middle" font-size="12" font-weight="600">latents</text>
+  <path d="M840 185 V 358 H 172 V 214 H 152" class="ln" stroke-dasharray="5 4" marker-end="url(#pa)"/>
+  <text x="500" y="376" text-anchor="middle" font-size="11.5" class="mut">loop: new latents go into the archive (released code decodes the whole video once at the end)</text>
+</svg></div>
+
+<h3>WorldCrafter (one chunk = 9 latents = 33 frames)</h3>
+<div class="card"><svg viewBox="0 0 900 400" role="img" aria-label="WorldCrafter pipeline">
+  <text x="695" y="14" text-anchor="middle" font-size="14" font-weight="700">DiT (Helios-base, 14B, 40 blocks)</text>
+  <rect x="600" y="22" width="190" height="300" rx="10" class="box" style="stroke-width:2"/>
+  <rect x="10" y="30" width="140" height="44" rx="8" class="cam"/><text x="80" y="49" text-anchor="middle" font-size="13" font-weight="600">Camera path</text><text x="80" y="65" text-anchor="middle" font-size="11">R, T, K per frame</text>
+  <line x1="150" y1="52" x2="612" y2="52" class="ln" marker-end="url(#pa)"/><text x="560" y="45" text-anchor="end" font-size="11" class="mut">future cameras, ray frames</text>
+  <rect x="612" y="37" width="166" height="30" rx="5" class="cam"/><text x="695" y="57" text-anchor="middle" font-size="11.5">② UCPE branch (new chunk)</text>
+  <line x1="270" y1="52" x2="270" y2="148" class="ln" marker-end="url(#pa)"/><text x="276" y="105" font-size="11" class="mut">4 target poses</text>
+  <line x1="470" y1="52" x2="470" y2="128" class="ln" marker-end="url(#pa)"/><text x="476" y="95" font-size="11" class="mut">as Plücker</text><text x="476" y="108" font-size="11" class="mut">maps</text>
+  <rect x="10" y="168" width="140" height="44" rx="8" class="mem"/><text x="80" y="187" text-anchor="middle" font-size="13" font-weight="600">Archive</text><text x="80" y="203" text-anchor="middle" font-size="11">all past latents + poses</text>
+  <line x1="150" y1="190" x2="198" y2="190" class="ln" marker-end="url(#pa)"/>
+  <rect x="198" y="150" width="144" height="80" rx="8" class="mem"/><text x="270" y="172" text-anchor="middle" font-size="12.5" font-weight="600">Retriever</text><text x="270" y="190" text-anchor="middle" font-size="11">newest + 8 by</text><text x="270" y="205" text-anchor="middle" font-size="11">joint coverage of</text><text x="270" y="220" text-anchor="middle" font-size="11">the 4 target cones</text>
+  <line x1="342" y1="190" x2="378" y2="190" class="ln" marker-end="url(#pa)"/>
+  <rect x="378" y="130" width="184" height="120" rx="10" class="mem" style="stroke-width:2"/><text x="470" y="152" text-anchor="middle" font-size="12.5" font-weight="700">Memory network</text><text x="470" y="169" text-anchor="middle" font-size="11">(adapted LagerNVS)</text><text x="470" y="189" text-anchor="middle" font-size="11">9 latents + past-cam tokens</text><text x="470" y="205" text-anchor="middle" font-size="11">DINO → VGGT → scene R</text><text x="470" y="221" text-anchor="middle" font-size="11">readout(R, future cams)</text><text x="470" y="239" text-anchor="middle" font-size="11" font-weight="600">→ 4 memory frames</text>
+  <line x1="562" y1="190" x2="612" y2="190" class="ln" marker-end="url(#pa)"/>
+  <rect x="612" y="160" width="166" height="60" rx="5" class="mem"/><text x="695" y="179" text-anchor="middle" font-size="11.5">① self-attention, RoPE, over</text><text x="695" y="195" text-anchor="middle" font-size="11">[sink | M×4 | mid×2 | latest |</text><text x="695" y="210" text-anchor="middle" font-size="11">noise×9]  t: 0|1–4|5–6|7|8–16</text>
+  <path d="M80 212 V 268 H 590 V 212 H 610" class="ln" stroke-dasharray="3 3" marker-end="url(#pa)"/><text x="335" y="264" text-anchor="middle" font-size="11" class="mut">recent history: sink, mid ×2, latest (raw latents)</text>
+  <rect x="10" y="280" width="140" height="44" rx="8" style="stroke:var(--txt);fill:var(--txt-soft)"/><text x="80" y="299" text-anchor="middle" font-size="12.5" font-weight="600">Text</text><text x="80" y="315" text-anchor="middle" font-size="11">umT5 tokens</text>
+  <line x1="150" y1="302" x2="612" y2="302" class="ln" marker-end="url(#pa)"/>
+  <rect x="612" y="287" width="166" height="30" rx="5" style="stroke:var(--txt);fill:var(--txt-soft)"/><text x="695" y="307" text-anchor="middle" font-size="11.5">③ text cross-attn (new chunk)</text>
+  <text x="695" y="100" text-anchor="middle" font-size="11" class="mut">① + ② summed, then ③, then ④ FFN</text>
+  <text x="695" y="340" text-anchor="middle" font-size="11.5">× 50 steps, CFG 5 (Base) · × 6, CFG 1 (Fast)</text>
+  <line x1="790" y1="190" x2="810" y2="190" class="ln" marker-end="url(#pa)"/>
+  <rect x="810" y="165" width="82" height="50" rx="8" class="box"/><text x="851" y="186" text-anchor="middle" font-size="12" font-weight="600">9 latents</text><text x="851" y="202" text-anchor="middle" font-size="11">→ 33 frames</text>
+  <path d="M851 215 V 368 H 172 V 205 H 152" class="ln" stroke-dasharray="5 4" marker-end="url(#pa)"/>
+  <text x="500" y="390" text-anchor="middle" font-size="11.5" class="mut">loop: latents appended to the archive; each chunk is VAE-decoded</text>
+</svg></div>
+
+<h3>World-T³ (one block = 3 latents = 12 frames, from paper)</h3>
+<div class="card"><svg viewBox="0 0 900 390" role="img" aria-label="World-T3 pipeline">
+  <text x="660" y="14" text-anchor="middle" font-size="14" font-weight="700">DiT (Wan2.2-5B, 30 blocks)</text>
+  <rect x="560" y="22" width="200" height="310" rx="10" class="box" style="stroke-width:2"/>
+  <rect x="10" y="30" width="140" height="44" rx="8" class="cam"/><text x="80" y="49" text-anchor="middle" font-size="13" font-weight="600">Camera path</text><text x="80" y="65" text-anchor="middle" font-size="11">→ Plücker map Π</text>
+  <line x1="150" y1="52" x2="572" y2="52" class="ln" marker-end="url(#pa)"/>
+  <rect x="572" y="37" width="176" height="30" rx="5" class="cam"/><text x="660" y="57" text-anchor="middle" font-size="11.5">② CamAdaLN(Π): scale, shift</text>
+  <line x1="360" y1="52" x2="360" y2="208" class="ln" marker-end="url(#pa)"/><text x="366" y="120" font-size="11" class="mut">new block's Π</text><text x="366" y="133" font-size="11" class="mut">= READ key</text>
+  <rect x="200" y="120" width="120" height="50" rx="8" class="box"/><text x="260" y="140" text-anchor="middle" font-size="12.5" font-weight="600">Window</text><text x="260" y="156" text-anchor="middle" font-size="11">sink + 5 recent</text>
+  <line x1="320" y1="145" x2="572" y2="145" class="ln" marker-end="url(#pa)"/>
+  <rect x="572" y="130" width="176" height="30" rx="5" class="box"/><text x="660" y="150" text-anchor="middle" font-size="11.5">① block-causal self-attention</text>
+  <line x1="250" y1="170" x2="250" y2="208" class="ln" marker-end="url(#pa)"/><text x="244" y="194" text-anchor="end" font-size="11">oldest block evicted → WRITE</text>
+  <rect x="200" y="210" width="200" height="60" rx="8" class="mem" style="stroke-width:2"/><text x="300" y="232" text-anchor="middle" font-size="12.5" font-weight="700">Memory (W2, P)</text><text x="300" y="249" text-anchor="middle" font-size="11">per layer, fixed size</text><text x="300" y="263" text-anchor="middle" font-size="11">RLS write · pose-keyed read</text>
+  <line x1="400" y1="240" x2="572" y2="240" class="ln" marker-end="url(#pa)"/>
+  <rect x="572" y="225" width="176" height="30" rx="5" class="mem"/><text x="660" y="245" text-anchor="middle" font-size="11.5">③ h += γ ⊙ W_out · m</text>
+  <rect x="10" y="285" width="140" height="44" rx="8" style="stroke:var(--txt);fill:var(--txt-soft)"/><text x="80" y="304" text-anchor="middle" font-size="12.5" font-weight="600">Caption</text><text x="80" y="320" text-anchor="middle" font-size="11">T5 (no camera words)</text>
+  <line x1="150" y1="307" x2="572" y2="307" class="ln" marker-end="url(#pa)"/>
+  <rect x="572" y="292" width="176" height="30" rx="5" style="stroke:var(--txt);fill:var(--txt-soft)"/><text x="660" y="312" text-anchor="middle" font-size="11.5">④ text cross-attn → ⑤ FFN</text>
+  <text x="660" y="190" text-anchor="middle" font-size="11" class="mut">input: noise for 3 latents</text>
+  <text x="660" y="350" text-anchor="middle" font-size="11.5">× 4 denoising steps</text>
+  <line x1="760" y1="145" x2="790" y2="145" class="ln" marker-end="url(#pa)"/>
+  <rect x="790" y="120" width="100" height="50" rx="8" class="box"/><text x="840" y="141" text-anchor="middle" font-size="12" font-weight="600">3 latents</text><text x="840" y="157" text-anchor="middle" font-size="11">→ 12 frames</text>
+  <path d="M840 170 V 368 H 430 V 185 H 300 V 172" class="ln" stroke-dasharray="5 4" marker-end="url(#pa)"/>
+  <text x="640" y="384" text-anchor="middle" font-size="11.5" class="mut">loop: the new block joins the window; the oldest one is pushed out and written into memory</text>
+</svg></div>
+
+<!-- ============================================================ Q5 -->
+<h2 id="q5">6 · End to end at generation, per model</h2>
+<p class="q">For each model: inputs, where camera parameters and memory enter, how retrieval works.</p>
+<div class="cols3">
+<div><h3>WorldPlay</h3><div class="flow">
+  <div class="node txt"><b>Once per video</b>: start image → VAE latent; prompt → Qwen2.5-VL + ByT5 (+ SigLIP image features) → text tokens → <b>text KV cache</b></div>
+  <div class="arr">↓ <small>per chunk (4 latents)</small></div>
+  <div class="node key"><b>Keys</b> → 4 action ids</div>
+  <div class="node cam"><b>Camera</b> per latent: R, T, K → P</div>
+  <div class="arr">↓</div>
+  <div class="node mem cam"><b>Retriever</b> (plain code, uses poses): first chunk + best view-overlap old chunk + last 3 chunks = <b>20 latents</b></div>
+  <div class="arr">↓</div>
+  <div class="node">RoPE time renumbered: memory 0–19, new 20–23</div>
+  <div class="arr">↓</div>
+  <div class="node mem cam"><b>Memory pass</b>: 20 latents (each with its <b>own old P</b>) through all blocks at t = 14/1000 → <b>memory KV cache</b></div>
+  <div class="arr">↓</div>
+  <div class="node cam key"><b>Denoise new chunk</b>, 4 steps: tokens = patchify[noisy │ start-frame latent │ mask]; every block uses RoPE + PRoPE (new P) + adaLN(t + keys); attends to text KV + memory KV</div>
+  <div class="arr">↓</div>
+  <div class="node">4 clean latents → archive. Released code: one VAE decode after the whole rollout</div>
+</div></div>
+<div><h3>WorldCrafter</h3><div class="flow">
+  <div class="node txt"><b>Once per video</b>: start image → VAE latent (sink); prompt → umT5 → text tokens</div>
+  <div class="arr">↓ <small>per chunk (9 latents)</small></div>
+  <div class="node cam"><b>Camera</b>: the keyboard UI makes a trajectory → R, T, K per frame</div>
+  <div class="arr">↓</div>
+  <div class="node mem cam"><b>Retriever</b> (plain code): newest latent + 8 picked greedily to jointly cover the 4 target view cones</div>
+  <div class="arr">↓</div>
+  <div class="node mem cam"><b>Memory network</b> (adapted LagerNVS): 9 latents + <b>past cameras as tokens</b> → scene code; <b>4 future cameras as Plücker maps</b> query it → <b>4 memory frames</b> seen from the future viewpoints</div>
+  <div class="arr">↓</div>
+  <div class="node">Sequence [sink │ memory ×4 │ mid ×2 │ latest │ new ×9], fixed RoPE slots 0 │ 1–4 │ 5–6 │ 7 │ 8–16; context gets timestep 0</div>
+  <div class="arr">↓</div>
+  <div class="node cam txt"><b>Denoise new chunk</b> (50 steps Base / 6 Fast): every block uses RoPE self-attention over everything + <b>UCPE camera branch (new chunk only, future cameras)</b> + text cross-attention (new chunk only)</div>
+  <div class="arr">↓</div>
+  <div class="node">VAE decode → 33 frames; latents → archive</div>
+</div></div>
+<div><h3>World-T³ <span class="note">(from paper)</span></h3><div class="flow">
+  <div class="node txt"><b>Once per video</b>: start image; camera-free caption → T5</div>
+  <div class="arr">↓ <small>per block (3 latents)</small></div>
+  <div class="node cam"><b>Camera</b>: R, T, K per latent → <b>Plücker map</b></div>
+  <div class="arr">↓</div>
+  <div class="node mem cam"><b>No retrieval.</b> If a block just left the window: <b>WRITE</b> it into every layer's memory: key from <b>its Plücker map</b>, value = its hidden state (RLS update)</div>
+  <div class="arr">↓</div>
+  <div class="node mem cam"><b>READ</b>: key from the <b>new block's Plücker map</b> → recalled vector m per layer (once, reused by all steps)</div>
+  <div class="arr">↓</div>
+  <div class="node">Attention window: sink + 5 recent blocks + new block (21 latents ≈ 5 s)</div>
+  <div class="arr">↓</div>
+  <div class="node cam mem txt"><b>Denoise</b>, 4 steps: every block = self-attention over the window + <b>CamAdaLN(Plücker)</b> + <b>gated memory add</b> + text cross-attention + FFN</div>
+  <div class="arr">↓</div>
+  <div class="node">Causal VAE decode → 12 frames; the block joins the window</div>
+</div></div>
+</div>
+
+
+<h2 id="frames">7 · Which coordinate frame each step runs in, per model</h2>
+<p class="q">For every process: which W, which poses, which grid. Checked in code for WorldPlay and WorldCrafter; World-T³ from its paper.</p>
+<h3>WorldPlay</h3>
+<div class="tw"><table><thead><tr><th>Step</th><th>Frame</th><th>Details</th></tr></thead><tbody>
+<tr><td>Pose input</td><td><b>W<sub>traj</sub></b> = the trajectory file's frame (its first pose is the start camera)</td><td>world-to-camera matrices per latent, read as given (<code>generate.py: pose_to_input</code>)</td></tr>
+<tr><td>Retrieval (view-cone overlap)</td><td>the <b>query camera's frame C<sub>query</sub></b></td><td>poses are re-expressed relative to the upcoming camera; 50,000 points in a ball of radius 8 around it; each old camera tested in that frame</td></tr>
+<tr><td>PRoPE branch</td><td>W<sub>traj</sub>, but it cancels</td><td>each token uses the P of its own latent: <b>memory latents keep their original (old) P</b>, new tokens use the new P; attention sees only P<sub>i</sub>P<sub>j</sub><sup>−1</sup></td></tr>
+<tr><td>Main attention RoPE</td><td>no 3-D frame</td><td>renumbered time 0–23 + row, col on the token grid</td></tr>
+<tr><td>Keys</td><td>no frame</td><td>81 classes → adaLN</td></tr>
+</tbody></table></div>
+<h3>WorldCrafter</h3>
+<div class="tw"><table><thead><tr><th>Step</th><th>Frame</th><th>Details</th></tr></thead><tbody>
+<tr><td>Global trajectory</td><td><b>W<sub>video</sub></b> = first frame of the whole video, metric</td><td><code>camera.py: build_trajectory</code> multiplies every pose by the inverse of the starting pose</td></tr>
+<tr><td>Retrieval (max coverage)</td><td>W<sub>video</sub></td><td>10×10×10 point grids in the 4 target view cones, history cameras tested in the same frame</td></tr>
+<tr><td>Memory encoder (past cameras)</td><td><b>W<sub>src</sub></b> = camera of the newest history latent (source[0])</td><td>all 9 source and 4 target c2w are multiplied by inverse(source[0]); translations ÷ scene scale; each source → an 11-number token (position 3, quaternion 4, 2 field-of-view angles, 2 scale values) (<code>repencoder/camera.py</code>)</td></tr>
+<tr><td>Memory readout (future cameras)</td><td>W<sub>src</sub></td><td>Plücker (m, d) on a 384×640 pixel grid with fixed nominal intrinsics</td></tr>
+<tr><td>DiT camera branch (UCPE)</td><td><b>W<sub>chunk</sub></b> = first frame of the chunk being generated</td><td><code>ucpe/bridge.py: _relative_pose_chunk</code>; new-chunk tokens only, 24×40 token grid per latent</td></tr>
+<tr><td>Memory frames and history in the DiT</td><td><b>no camera at all</b></td><td>memory frames are already rendered <em>from the new chunk's cameras</em>; mid/latest history is recent, so the motion is small</td></tr>
+</tbody></table></div>
+<h3>World-T³ (paper)</h3>
+<div class="tw"><table><thead><tr><th>Step</th><th>Frame</th><th>Details</th></tr></thead><tbody>
+<tr><td>All camera use: CamAdaLN, memory write keys, memory read keys</td><td><b>W<sub>0</sub></b> = frame 0 of the whole video</td><td>Plücker on the 44×80 latent grid per latent frame. One fixed W for the whole video is essential: write keys (evicted blocks) and read keys (new block) must be comparable over the entire rollout.</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ Q6 -->
+<h2 id="q6">8 · Inside one DiT block, per model</h2>
+<p class="q">Which layers, in what order, and what goes into each.</p>
+<p>Every block reads the token stream <b>h</b> and writes h back with residual additions ("h ← h + …"). <b>Modulation</b> means: a conditioning vector produces a <em>shift</em>, <em>scale</em> and <em>gate</em>. Normalised features are scaled and shifted; a layer's output is multiplied by the gate before being added back.</p>
+<div class="cols3">
+<div class="block"><div class="bt">WorldPlay · image stream of a double-stream block</div><div class="flow">
+  <div class="node key">vec = time_in(t) + action_in(keys) → shift₁, scale₁, gate₁, shift₂, scale₂, gate₂</div>
+  <div class="arr">↓</div>
+  <div class="node">LayerNorm(h) · (1+scale₁) + shift₁ → Q, K, V (+ QK-norm)</div>
+  <div class="arr">↓ <small>two branches on the same Q, K, V</small></div>
+  <div class="row" style="grid-template-columns:1fr 1fr">
+    <div class="node txt mem"><b>A: standard attention</b><br>RoPE on Q, K. Keys/values = [text KV ; memory KV ; own]</div>
+    <div class="node cam"><b>B: PRoPE attention</b><br>Q·Pᵀ, K·P⁻¹, V·P⁻¹; no RoPE; output·P</div>
+  </div>
+  <div class="arr">↓</div>
+  <div class="node">proj_A(A) + proj_B(B) <span class="io">proj_B zero-initialised</span></div>
+  <div class="res">h ← h + gate₁ · (…)</div>
+  <div class="node">LayerNorm(h) · (1+scale₂) + shift₂ → MLP</div>
+  <div class="res">h ← h + gate₂ · MLP</div>
+  <p class="note">Text has its own stream (own weights). In autoregressive mode it's computed once and only supplies keys/values. There's no separate cross-attention layer. Only double-stream blocks run at inference.</p>
+</div></div>
+<div class="block"><div class="bt">WorldCrafter · one of 40 blocks (Wan-style)</div><div class="flow">
+  <div class="node">temb (per token: t for new chunk, 0 for context) + learned table → shift, scale, gate (attn) and c_shift, c_scale, c_gate (FFN)</div>
+  <div class="arr">↓</div>
+  <div class="node">LayerNorm(h) · (1+scale) + shift</div>
+  <div class="arr">↓ <small>two branches, summed</small></div>
+  <div class="row" style="grid-template-columns:1fr 1fr">
+    <div class="node mem"><b>A: self-attention</b> over ALL tokens (sink, memory, history, new), RoPE (t, row, col)</div>
+    <div class="node cam"><b>B: UCPE camera attention</b>, new-chunk tokens only: + up/latitude map; Q, K, V × per-patch ray frames; 640-d, 5 heads; out_proj zero-init</div>
+  </div>
+  <div class="res">h ← h + gate · (A + B)</div>
+  <div class="node txt">LayerNorm → <b>cross-attention to umT5 text</b> (new chunk only)</div>
+  <div class="res">h ← h + cross</div>
+  <div class="node">LayerNorm · (1+c_scale) + c_shift → FFN</div>
+  <div class="res">h ← h + c_gate · FFN</div>
+  <p class="note">Code: <code>diffusers/transformer.py</code> block <code>forward</code>, <code>adaptation_method="parallel"</code>.</p>
+</div></div>
+<div class="block"><div class="bt">World-T³ · one of 30 blocks (from paper)</div><div class="flow">
+  <div class="node">timestep modulation (Wan2.2) → shift / scale / gate</div>
+  <div class="arr">↓</div>
+  <div class="node"><b>block-causal self-attention</b> over the window (sink + 5 recent blocks + new block)</div>
+  <div class="res">h ← h + gate · attn</div>
+  <div class="node cam"><b>CamAdaLN(Π)</b>: Plücker map → embedding → scale and shift of h (zero-initialised output)</div>
+  <div class="arr">↓</div>
+  <div class="node mem"><b>gated memory residual</b>: m = W2 · gelu(W1 · φ_K(Π))</div>
+  <div class="res">h ← h + γ ⊙ W_out · m   (γ starts ≈ 0)</div>
+  <div class="node txt"><b>cross-attention to T5 text</b></div>
+  <div class="res">h ← h + cross</div>
+  <div class="node">FFN (modulated)</div>
+  <div class="res">h ← h + gate · FFN</div>
+  <p class="note">Order as in the paper's Figure 3. No released code, so normalisation details are unknown.</p>
+</div></div>
+</div>
+
+
+<h2 id="mem">9 · How memory works in each model</h2>
+<div class="memstack">
+<div class="card"><h3 style="margin-top:0">WorldPlay: retrieve raw frames</h3>
+<svg viewBox="0 0 300 150" role="img" aria-label="WorldPlay memory selection">
+  <g font-size="10">
+    <text x="0" y="14" font-size="11" font-weight="600">archive (chunks of 4 latents)</text>
+    <rect x="0" y="22" width="26" height="22" class="mem"/><text x="13" y="37" text-anchor="middle">0</text>
+    <rect x="28" y="22" width="26" height="22" class="box"/><rect x="56" y="22" width="26" height="22" class="box"/>
+    <rect x="84" y="22" width="26" height="22" class="mem"/><text x="97" y="37" text-anchor="middle">16</text>
+    <rect x="112" y="22" width="26" height="22" class="box"/><rect x="140" y="22" width="26" height="22" class="box"/><rect x="168" y="22" width="26" height="22" class="box"/>
+    <rect x="196" y="22" width="26" height="22" class="mem"/><rect x="224" y="22" width="26" height="22" class="mem"/><rect x="252" y="22" width="26" height="22" class="mem"/><text x="237" y="37" text-anchor="middle">88–99</text>
+    <rect x="280" y="22" width="18" height="22" class="cam"/><text x="289" y="58" text-anchor="middle">new</text>
+    <text x="13" y="62" text-anchor="middle">sink</text><text x="97" y="62" text-anchor="middle">best view</text><text x="237" y="62" text-anchor="middle">last 3</text>
+    <text x="0" y="92" font-size="11" font-weight="600">renumbered RoPE time</text>
+    <rect x="0" y="100" width="40" height="20" class="mem"/><text x="20" y="114" text-anchor="middle">0–3</text>
+    <rect x="42" y="100" width="40" height="20" class="mem"/><text x="62" y="114" text-anchor="middle">4–7</text>
+    <rect x="84" y="100" width="120" height="20" class="mem"/><text x="144" y="114" text-anchor="middle">8–19</text>
+    <rect x="206" y="100" width="60" height="20" class="cam"/><text x="236" y="114" text-anchor="middle">20–23</text>
+    <text x="0" y="142" class="mut">always 24 latents; real time ignored</text>
+  </g>
+</svg>
+<div class="eq">ov(q,h) = |S_q ∩ S_h| / |S_q|      (50 000 random points)
+D(h) = mean over q, {h, h+2} of (1 − ov)
+pick argmin D(h)  →  1 chunk</div>
+<p class="note"><b>Stores:</b> everything (raw latents). <b>Uses:</b> 1 old chunk + anchor + 3 recent. <b>Geometry:</b> the DiT handles the viewpoint change itself, with PRoPE using the memory's old P.</p></div>
+
+<div class="card"><h3 style="margin-top:0">WorldCrafter: re-render old frames</h3>
+<svg viewBox="0 0 300 150" role="img" aria-label="WorldCrafter memory">
+  <g font-size="10">
+    <text x="0" y="14" font-size="11" font-weight="600">archive → 9 sources (joint coverage)</text>
+    <g><rect x="0" y="22" width="20" height="20" class="mem"/><rect x="22" y="22" width="20" height="20" class="box"/><rect x="44" y="22" width="20" height="20" class="mem"/><rect x="66" y="22" width="20" height="20" class="mem"/><rect x="88" y="22" width="20" height="20" class="box"/><rect x="110" y="22" width="20" height="20" class="mem"/><rect x="132" y="22" width="20" height="20" class="mem"/><rect x="154" y="22" width="20" height="20" class="box"/><rect x="176" y="22" width="20" height="20" class="mem"/><rect x="198" y="22" width="20" height="20" class="mem"/><rect x="220" y="22" width="20" height="20" class="mem"/><text x="250" y="36">newest</text></g>
+    <rect x="40" y="58" width="220" height="30" rx="5" class="mem"/><text x="150" y="77" text-anchor="middle">encoder: DINO → VGGT → scene code R</text>
+    <rect x="40" y="98" width="220" height="24" rx="5" class="cam"/><text x="150" y="114" text-anchor="middle">readout ← 4 future cameras (Plücker)</text>
+    <g><rect x="60" y="128" width="40" height="18" class="mem"/><rect x="105" y="128" width="40" height="18" class="mem"/><rect x="150" y="128" width="40" height="18" class="mem"/><rect x="195" y="128" width="40" height="18" class="mem"/></g>
+  </g>
+</svg>
+<div class="eq">c_ij = |U_j ∪ V_ij| / |P_j|    (10×10×10 grid per target cone)
+pick i maximising sorted(c_i1..c_i4), worst-covered first
+R = Φ(z_s, C_s)      M = Readout(R, C_q)</div>
+<p class="note"><b>Stores:</b> everything (raw latents). <b>Uses:</b> 4 frames rendered <em>from the upcoming viewpoints</em>. <b>Geometry:</b> done by the memory network, so the DiT just copies.</p></div>
+
+<div class="card"><h3 style="margin-top:0">World-T³: write into weights</h3>
+<svg viewBox="0 0 300 150" role="img" aria-label="World-T3 memory">
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" class="mut"/></marker></defs>
+  <g font-size="10">
+    <text x="0" y="14" font-size="11" font-weight="600">window slides; evicted block is written</text>
+    <rect x="0" y="22" width="30" height="20" class="box" opacity=".5"/><text x="15" y="36" text-anchor="middle">old</text>
+    <rect x="34" y="22" width="30" height="20" class="box"/><rect x="66" y="22" width="30" height="20" class="box"/><rect x="98" y="22" width="30" height="20" class="box"/><rect x="130" y="22" width="30" height="20" class="box"/><rect x="162" y="22" width="30" height="20" class="box"/><rect x="194" y="22" width="30" height="20" class="cam"/><text x="209" y="36" text-anchor="middle">new</text>
+    <path d="M15 42 L 15 70" class="ln" marker-end="url(#a6)"/>
+    <rect x="0" y="72" width="170" height="40" rx="6" class="mem"/><text x="85" y="88" text-anchor="middle">W2 (memory), P (seen-dirs)</text><text x="85" y="104" text-anchor="middle">per layer, fixed size</text>
+    <path d="M209 42 C 240 70, 220 90, 172 92" class="ln" marker-end="url(#a6)"/><text x="230" y="80">read: key</text><text x="230" y="93">= new Π</text>
+    <text x="0" y="132">write key = φ_K(Π_old), value = φ_V(h_old)</text>
+    <text x="0" y="146" class="mut">no archive kept at all</text>
+  </g>
+</svg>
+<div class="eq">g = Pφ / (w⁻¹ + φᵀPφ)
+W2 ← W2 + (v − W2φ) gᵀ        P ← P − g φᵀ P
+read: m = W2 · gelu(W1 · φ_K(Π_new))</div>
+<p class="note"><b>Stores:</b> a fixed matrix per layer. <b>Uses:</b> a recalled vector added in every block. <b>Geometry:</b> through pose-keyed lookup; the same ray map gives the same key.</p></div>
+</div>
+
+<h2 id="train">10 · Training, start to finish, per model</h2>
+<p class="q">Which base model, which stages, what data and loss, which distillation, and why.</p>
+<p>Every stage below uses the same <b>label</b>, the real next frames of a training video, and the <b>flow-matching loss</b> ‖v_θ(z_t) − (ε − z₀)‖², unless the stage is a distillation stage.</p>
+
+<h3>WorldPlay: base HunyuanVideo-1.5 (480p image-to-video, ≈8B)</h3>
+<div class="tw"><table><thead><tr><th>Stage</th><th>What changes / is trained</th><th>Data and details</th></tr></thead><tbody>
+<tr><td>1 · Action control</td><td>add the key embedding (zero-init) + PRoPE camera branch (zero-init). First a <b>bidirectional</b> action model (30K iterations), then switch to <b>block-causal</b> attention, chunk-wise autoregressive with per-chunk noise levels (30K more)</td><td>≈320K clips (walking video, re-rendered DL3DV revisit paths, Unreal scenes, game recordings with keys); Adam, lr 1e-5, batch 64</td></tr>
+<tr><td>2a · Memory teacher</td><td>a <b>bidirectional model with memory</b>: generates 4 chunks given retrieved context latents (context noise in [0, 0.2], loss only on the 4 chunks)</td><td>becomes the teacher for stage 3 (Context Forcing)</td></tr>
+<tr><td>2b · AR model with memory</td><td>the autoregressive model trained with reconstituted memory + temporal reframing</td><td>sequences up to 160 latents (32 → 64 → 96 → 128 → 160 curriculum). Released trainer: 80% memory samples packed as [20 context ; 4 target], 20% plain windows</td></tr>
+<tr><td>3 · Context Forcing</td><td><b>distillation</b> to a 4-step student, no CFG (section 12)</td><td>2K iterations, batch 64; student lr 1e-6, critic lr 2e-7; rollout length grows progressively</td></tr>
+<tr><td>(tech report) RL</td><td>WorldCompass: rewards for action accuracy and quality drift, optimised with DiffusionNFT</td><td>not in the ICML paper's numbers</td></tr>
+</tbody></table></div>
+<p><b>Why distil:</b> 50 steps × CFG is far too slow for 24 FPS. Distillation brings it to 4 steps with no CFG. Training on its own rollouts also attacks drift. Plain distillation would destroy memory; that's why Context Forcing exists.</p>
+
+<h3>WorldCrafter: base Helios-base (chunk-wise autoregressive, Wan 2.1-14B layout)</h3>
+<div class="tw"><table><thead><tr><th>Stage</th><th>What changes / is trained</th><th>Data and details</th></tr></thead><tbody>
+<tr><td>1 · Context adaptation</td><td>Helios's 16-latent compressed long history is replaced by a 4-frame memory slot (new <code>patch_memory</code>), filled with 4 random real past frames; DiT fine-tuned</td><td>760K OSP clips, 5K iterations, 32 GPUs, batch 32</td></tr>
+<tr><td>2 · Camera control</td><td>add the UCPE camera branch (zero-init out_proj); <b>only it</b> is trained, DiT frozen</td><td>40K OSP + 6K DL3DV, 32 GPUs, batch 128; poses from Depth Anything 3</td></tr>
+<tr><td>3 · Memory warm-up</td><td>LagerNVS encoder with a new latent input layer (replaces patchifier + DINO blocks 1–2)</td><td>DL3DV + OSP, 5K iterations, 16 GPUs, batch 16 (loss not stated)</td></tr>
+<tr><td>4 · Joint</td><td>add the readout (from LagerNVS's shallow decoder); memory network + readout + DiT + camera branch trained together with the denoising loss only. Released Base = rank-128 LoRA (623M) + camera adapter (525M) on frozen Helios weights</td><td>DL3DV + OSP 8K iterations, then + MIND synthetic 1K; history damaged with noise (σ ≤ 1/3) and saturation jitter (code)</td></tr>
+<tr><td>Distillation</td><td><b>DMD</b> on Helios's 3-level resolution pyramid, 2 steps per level (section 12)</td><td>two students: high-noise (after synthetic data) and low-noise (before), "5+1" routing</td></tr>
+</tbody></table></div>
+<p><b>Why distil:</b> Base runs 50 steps with CFG 5. Fast runs 6 steps with no CFG, which gives 16 FPS on 4 GPUs.</p>
+
+<h3>World-T³: base Wan2.2-TI2V-5B (no code)</h3>
+<div class="tw"><table><thead><tr><th>Stage</th><th>What changes / is trained</th><th>Data and details</th></tr></thead><tbody>
+<tr><td>1 · Bidirectional camera SFT</td><td>LoRA rank 256 (α 16) on all attention + FFN, plus rank-512 <b>CamAdaLN</b> modules (Plücker → scale/shift); backbone frozen; camera dropped 5% of the time (for CFG)</td><td>21-latent clips, full bidirectional attention; lr 5e-5. This model is later <b>teacher #1</b></td></tr>
+<tr><td>2a · Block-causal adaptation</td><td>same LoRA + camera modules; attention → block-causal (3-latent blocks, 21-latent window); masked teacher forcing</td><td>10K iterations</td></tr>
+<tr><td>2b · Memory training</td><td>merge the LoRA into the weights; add the TTT memory; fine-tune <b>the whole DiT</b> + camera + memory (memory lr ×15). The 14 RLS writes per episode are unrolled inside autograd</td><td>15K iterations; 63-latent episodes incl. forward → reverse → forward revisit clips; λ = 1e-3. This model is <b>teacher #2</b></td></tr>
+<tr><td>3a · Consistency distillation</td><td>student initialised from stage 2b, trained toward a 4-step schedule (indices 0, 12, 24, 36 of 48)</td><td>2.5K iterations; EMA 0.99 → initialises 3b</td></tr>
+<tr><td>3b · Dual-teacher DMD</td><td>two frozen teachers (stage 1 bidirectional + stage 2b memory), each with its own critic (section 12)</td><td>800 iterations; final = EMA checkpoint</td></tr>
+</tbody></table></div>
+<p><b>Why distil:</b> 4 steps → 20.6 FPS at 1280×704 on one B200. Two teachers: one keeps short-range visual quality, one keeps long-range memory.</p>
+
+<!-- ============================================================ Q7 -->
+<h2 id="q7">11 · DMD: student, teacher, critic</h2>
+<p class="q">Who are they, when is each trained, what is the student's loss, why not regress onto x̂_real, what is "noise − x"?</p>
+<div class="tw"><table>
+<thead><tr><th></th><th>Student</th><th>Teacher ("real score")</th><th>Critic ("fake score")</th></tr></thead>
+<tbody>
+<tr><td>Architecture</td><td colspan="3">all three are the <b>same video diffusion network</b></td></tr>
+<tr><td>Starts as</td><td>copy of the teacher (or a pretrained autoregressive model)</td><td>the pretrained slow model</td><td>copy of the teacher, <b>not</b> an EMA of the student</td></tr>
+<tr><td>During training</td><td>updated by the DMD gradient</td><td><b>frozen</b></td><td>updated <b>every iteration</b>, alternating with the student, by the ordinary flow-matching loss <b>on the student's outputs</b></td></tr>
+<tr><td>Answers</td><td>— (it generates)</td><td>"a <b>real</b> video here would look like x̂_real"</td><td>"a <b>student</b> video here usually looks like x̂_fake"</td></tr>
+</tbody></table></div>
+<h3>One training iteration</h3>
+<div class="card"><div class="flow">
+  <div class="node"><b>① Student generates</b> a clip x, chunk by chunk, on its own outputs (Self-Forcing). x keeps its gradient path back to the student's weights.</div>
+  <div class="arr">↓ <small>generate ONCE, then only noise it</small></div>
+  <div class="node"><b>② Noise it</b> at one random level t: x_t = (1−t)·x + t·ε</div>
+  <div class="arr">↓</div>
+  <div class="row">
+    <div class="node txt"><b>③a Teacher</b>(x_t) → x̂_real<br><span class="io">no gradient</span></div>
+    <div class="node key"><b>③b Critic</b>(x_t) → x̂_fake<br><span class="io">no gradient</span></div>
+  </div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>④ Student update</b>: g = x̂_fake − x̂_real is a fixed number<span class="io">loss_student = ½ ‖ x − stopgrad(x − g) ‖²     ⇒   ∂loss/∂x = g</span>The gradient enters through <b>x</b> (the student's own output) and flows into the student's weights. Stepping against g moves x <b>toward</b> x̂_real and <b>away from</b> x̂_fake.</div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>⑤ Critic update</b> on the (detached) student clip, ordinary flow matching:<span class="io">loss_critic = ‖ critic(x_t, t) − (ε − x) ‖²</span>"ε − x" is the flow-matching velocity: the direction from the clean clip x to its noise ε. Training on it makes the critic a diffusion model <b>of the student's videos</b>.</div>
+  <div class="arr">↓ <small>repeat</small></div>
+</div></div>
+<div class="card">
+<svg viewBox="0 0 900 250" role="img" aria-label="DMD moves student distribution toward real distribution">
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" class="mut"/></marker></defs>
+  <line x1="40" y1="200" x2="860" y2="200" class="ln"/>
+  <path d="M40 200 C 200 200, 260 60, 330 60 S 460 200, 520 200" class="fake"/>
+  <text x="330" y="45" text-anchor="middle" font-size="14" font-weight="600">student's videos (critic models this)</text>
+  <path d="M380 200 C 520 200, 580 70, 650 70 S 780 200, 860 200" class="real"/>
+  <text x="660" y="55" text-anchor="middle" font-size="14" font-weight="600">real videos (teacher models this)</text>
+  <circle cx="470" cy="200" r="7" fill="currentColor" class="mut"/>
+  <text x="470" y="228" text-anchor="middle" font-size="13">a student sample x</text>
+  <line x1="470" y1="150" x2="575" y2="150" class="ln" marker-end="url(#ah2)"/>
+  <text x="585" y="155" font-size="12.5">teacher: climb toward real videos</text>
+  <line x1="470" y1="176" x2="575" y2="176" class="ln" marker-end="url(#ah2)"/>
+  <text x="585" y="181" font-size="12.5">critic term: leave your own crowd</text>
+  <text x="450" y="245" text-anchor="middle" font-size="12" class="mut">update = teacher pull − critic pull  =  x̂_real − x̂_fake  (∝ ∇log p_real − ∇log p_student)</text>
+</svg>
+</div>
+<div class="take"><b>Why not just regress the student onto x̂_real?</b> x̂_real is the teacher's <em>one-shot guess</em> of the clean clip from a noisy input. That's the <b>average</b> of all clean clips that could explain it, so it's blurry. Regressing onto it makes the student blurry. Using only the teacher's pull (no critic) pushes every sample uphill to the <b>same most-likely video</b>, which is mode collapse. Subtracting the critic's pull ("move away from where your own samples already crowd") turns the update into the gradient of the KL divergence between the student's and the real distributions. That matches the <b>whole distribution</b>: realistic <em>and</em> diverse.</div>
+
+
+<h2 id="dist">12 · What each paper actually does for distillation</h2>
+<p class="q">DMD and Self-Forcing in general, then exactly what WorldPlay, WorldCrafter and World-T³ do.</p>
+<div class="tw"><table><thead><tr><th></th><th>Self-Forcing (Huang et al., 2025)</th><th>WorldPlay: Context Forcing</th><th>WorldCrafter: pyramid DMD</th><th>World-T³: CD → dual-teacher DMD</th></tr></thead><tbody>
+<tr><td>Student</td><td>causal few-step video model</td><td>the stage-2b AR model with memory</td><td>the stage-4 Base model</td><td>stage-2b model → consistency-distilled (3a)</td></tr>
+<tr><td>Teacher(s)</td><td>bidirectional video model (Wan 1.3B), no memory</td><td><b>bidirectional model with memory</b> (stage 2a)</td><td>the Base model (high-noise student: after synthetic data; low-noise: before)</td><td><b>two</b>: stage-1 bidirectional (local quality) + stage-2b memory model (long range)</td></tr>
+<tr><td>Critic(s)</td><td>one, same architecture</td><td>one bidirectional "fake score" model, trained with flow matching</td><td>DMD critic (details not in the paper)</td><td>two, each an identical copy of its teacher</td></tr>
+<tr><td>Student trains on its own rollouts?</td><td><b>yes</b>: autoregressive rollout with KV cache</td><td><b>yes</b>: 4 chunks, each with memory rebuilt from its own earlier chunks; random number of denoising steps per chunk</td><td><b>not described</b>; uses history damage (noise + saturation) instead</td><td><b>yes</b>: rollout of 21–63 latents; the memory teacher and its critic build their memory <b>from the student's rollout</b></td></tr>
+<tr><td>How memory is protected</td><td>— (no memory)</td><td>teacher gets <b>the same memory</b>, minus the judged chunks</td><td>—</td><td>second teacher with memory, run on the student's own rollout</td></tr>
+<tr><td>Steps after</td><td>few (4)</td><td>4, no CFG</td><td>6 = 2 × 3 resolutions, CFG 1</td><td>4</td></tr>
+<tr><td>Schedule details</td><td>gradient through the final denoising step only</td><td>2K iterations, batch 64; lr 1e-6 student / 2e-7 critic; progressive rollout length</td><td>DMD on 3 spatial levels; hybrid two-student routing</td><td>800 iterations: 1–399 bidirectional term only, 400–800 both; critics updated <b>every</b> iteration, student every <b>5th</b>; lr 2e-6 / 4e-7; loss on the last 21 latents</td></tr>
+<tr><td>Released?</td><td>✓</td><td>✗ (TODO in the repo)</td><td>inference only</td><td>✗</td></tr>
+</tbody></table></div>
+
+<h3>WorldPlay's Algorithm 1, line by line</h3>
+<div class="card"><div class="flow">
+  <div class="node">1–4 · Grow the maximum rollout length over training. Sample a start j, and take real context x<sub>0..j−1</sub> from the dataset</div>
+  <div class="arr">↓</div>
+  <div class="node mem">5–10 · For i = j … j+3: start from noise; <b>rebuild memory C<sub>i</sub></b> from {x<sub>0</sub> … x<sub>i−1</sub>} (real + already self-generated); pick s ∈ {1…d} denoising steps; <b>self-rollout x<sub>i</sub></b> with the student</div>
+  <div class="arr">↓</div>
+  <div class="node mem">11 · Teacher context C<sub>tea</sub> = C<sub>j:j+3</sub> − x<sub>j:j+3</sub> (all memory the student used, minus the 4 chunks being judged)</div>
+  <div class="arr">↓</div>
+  <div class="node txt">12–15 · Noise the 4 chunks at a random k. Fake score from the critic V<sub>β</sub><sup>fake</sup>(x̂, C<sub>tea</sub>, k); real score from the teacher V<sup>real</sup>(x̂, C<sub>tea</sub>, k)</div>
+  <div class="arr">↓</div>
+  <div class="node grad">16–17 · Update the student by the distribution-matching loss; update the critic by flow matching</div>
+</div></div>
+<div class="tw"><table><thead><tr><th>WorldPlay, own long-term revisit test</th><th>Network calls</th><th>PSNR ↑</th><th>LPIPS ↓</th></tr></thead><tbody>
+<tr><td>Student before distillation (AR)</td><td>100</td><td>16.27</td><td>0.495</td></tr>
+<tr><td>Teacher (bidirectional, memory)</td><td>100</td><td>19.31</td><td>0.383</td></tr>
+<tr><td><b>Distilled (Context Forcing)</b></td><td><b>4</b></td><td><b>18.94</b></td><td><b>0.371</b></td></tr>
+</tbody></table></div>
+<p class="note">The paper's ablations (Fig. 8): a teacher with <b>misaligned</b> memory gives collapsed results, and a <b>memoryless</b> teacher significantly hurts long-term consistency.</p>
+
+<!-- ============================================================ Q8 -->
+<h2 id="q8">13 · Self-Forcing vs Context Forcing</h2>
+<p class="q">Is the DMD above Self-Forcing? What does "memory-aware teacher, same memory, judged chunks removed" mean?</p>
+<p><b>Self-Forcing = DMD (section 11) where step ① is an autoregressive rollout on the student's own chunks.</b> <b>Context Forcing</b> (WorldPlay) is the same, with memory handled carefully. Its teacher is a separate model WorldPlay trains first: a <b>bidirectional model that generates 4 chunks at once given retrieved memory latents</b>.</p>
+<div class="row">
+<div class="card"><h3 style="margin-top:0">Self-Forcing</h3><div class="flow">
+  <div class="node">Student rolls out chunks 1…N, each on its own previous chunks</div>
+  <div class="arr">↓</div>
+  <div class="node txt">Teacher sees the noisy <b>clip only</b> (trained on ~5 s clips, <b>no memory</b>)</div>
+  <div class="arr">↓</div>
+  <div class="node grad">DMD update (section 11)</div>
+</div></div>
+<div class="card"><h3 style="margin-top:0">Context Forcing (WorldPlay)</h3><div class="flow">
+  <div class="node mem">Student rolls out chunks 25–28. For each one it <b>rebuilds memory</b> from real history + its own earlier chunks, e.g. chunk 25 uses [chunk 0, fridge chunk 4, chunks 22–24]</div>
+  <div class="arr">↓</div>
+  <div class="node mem">Teacher context = <b>union of the memory the student used for 25–28</b>, <b>minus chunks 25–28</b>. The fridge chunk 4 is in it; 25–28 are not, because they're what is being judged (if present, the teacher would just copy them)</div>
+  <div class="arr">↓</div>
+  <div class="node txt key">Teacher and critic both denoise the noisy chunks 25–28 <b>given that same context</b> → x̂_real, x̂_fake</div>
+  <div class="arr">↓</div>
+  <div class="node grad">DMD update; critic updated with flow matching</div>
+</div></div>
+</div>
+
+<!-- ============================================================ Q9 -->
+<h2 id="q9">14 · Why a memoryless teacher erodes memory, step by step</h2>
+<div class="card"><div class="flow">
+  <div class="node mem"><b>1.</b> At chunk 25 the camera turns back to a place last seen in chunk 4: a <b>red fridge</b>. The student's memory holds chunk 4, so it can draw the red fridge.</div>
+  <div class="arr">↓</div>
+  <div class="node txt"><b>2.</b> The plain Self-Forcing teacher sees only the short recent clip, which shows the wall beside the fridge, not the fridge. Its idea of "realistic" for the new view: <b>a cupboard, a door, a white fridge, a red fridge…</b> The red fridge is just one option, and maybe an unlikely one.</div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>3.</b> DMD pulls the student's chunk toward what <b>this</b> teacher finds likely. Drawing the remembered red fridge earns <b>no extra reward</b>, and when it's unlikely for the teacher, it's <b>pushed away</b>.</div>
+  <div class="arr">↓</div>
+  <div class="node"><b>4.</b> Repeated over thousands of steps: following memory never helps the loss and sometimes hurts it, so the student relies on memory less and less.</div>
+  <div class="arr">↓ <small>fix</small></div>
+  <div class="node mem"><b>Context Forcing:</b> the teacher also sees chunk 4, so for it the red fridge is <b>highly likely</b>. Now drawing it is rewarded, and drawing anything else is pushed away.</div>
+</div></div>
+
+<!-- ============================================================ Q10 -->
+<h2 id="q10">15 · Why Context Forcing is expensive and fragile</h2>
+<h3>Critic lag → collapse, step by step</h3>
+<div class="card"><div class="flow">
+  <div class="node"><b>1.</b> Healthy: the student makes varied clips. The critic correctly models them, so its "push away from crowded" term spreads samples out while the teacher pulls them toward realism.</div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>2.</b> The student changes faster than the critic re-learns it. Now the critic describes <b>where the student used to be</b>, so its push points at old locations and is wrong or weak at the student's current samples.</div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>3.</b> What's left is mostly the teacher's pull: "climb toward the most likely real video". Every sample climbs toward the <b>same peak</b>.</div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>4.</b> Result: many different inputs give near-identical looks (mode collapse), or the student overshoots and oscillates once the critic catches up. Prevention: keep the critic fresh. <b>World-T³</b> updates its critics <b>every</b> iteration but the student only <b>every 5th</b> (160 student steps in 800 iterations). <b>WorldPlay</b> reports learning rates of 1e-6 (student) and 2e-7 (critic).</div>
+</div></div>
+<h3>Truncated gradients</h3>
+<div class="card">
+<svg viewBox="0 0 900 150" role="img" aria-label="Only last denoising step per chunk gets gradient">
+  <g font-size="12">
+    <text x="20" y="20" font-weight="600" font-size="13">one rollout = 4 chunks × 4 denoising steps = 16 passes of an ≈8B network</text>
+    <g transform="translate(20,40)">
+      <rect x="0" y="0" width="45" height="34" rx="5" class="box"/><rect x="50" y="0" width="45" height="34" rx="5" class="box"/><rect x="100" y="0" width="45" height="34" rx="5" class="box"/><rect x="150" y="0" width="45" height="34" rx="5" class="cam" style="stroke:var(--grad);fill:var(--grad-soft)"/>
+      <text x="97" y="55" text-anchor="middle">chunk 25</text>
+      <rect x="215" y="0" width="45" height="34" rx="5" class="box"/><rect x="265" y="0" width="45" height="34" rx="5" class="box"/><rect x="315" y="0" width="45" height="34" rx="5" class="box"/><rect x="365" y="0" width="45" height="34" rx="5" style="stroke:var(--grad);fill:var(--grad-soft)"/>
+      <text x="312" y="55" text-anchor="middle">chunk 26</text>
+      <rect x="430" y="0" width="45" height="34" rx="5" class="box"/><rect x="480" y="0" width="45" height="34" rx="5" class="box"/><rect x="530" y="0" width="45" height="34" rx="5" class="box"/><rect x="580" y="0" width="45" height="34" rx="5" style="stroke:var(--grad);fill:var(--grad-soft)"/>
+      <text x="527" y="55" text-anchor="middle">chunk 27</text>
+      <rect x="645" y="0" width="45" height="34" rx="5" class="box"/><rect x="695" y="0" width="45" height="34" rx="5" class="box"/><rect x="745" y="0" width="45" height="34" rx="5" class="box"/><rect x="795" y="0" width="45" height="34" rx="5" style="stroke:var(--grad);fill:var(--grad-soft)"/>
+      <text x="742" y="55" text-anchor="middle">chunk 28</text>
+    </g>
+    <text x="20" y="125" class="mut">grey = run without gradient (activations not stored) · red = the only step backpropagated per chunk. Storing all 16 would not fit in GPU memory,</text>
+    <text x="20" y="143" class="mut">so the student never gets a direct signal for how an early step (or an earlier chunk) caused a later error.</text>
+  </g>
+</svg>
+</div>
+<div class="tw"><table>
+<thead><tr><th>Cost per iteration</th><th>Self-Forcing</th><th>Context Forcing</th></tr></thead>
+<tbody>
+<tr><td>Student rollout</td><td>✓</td><td>✓ (4 chunks × 4 steps)</td></tr>
+<tr><td>Memory retrieval + 20-latent memory re-encode per chunk</td><td>—</td><td>✓</td></tr>
+<tr><td>Teacher pass</td><td>✓ (clip only)</td><td>✓ (4 chunks + memory context)</td></tr>
+<tr><td>Critic pass + critic update</td><td>✓</td><td>✓ (with the same context)</td></tr>
+<tr><td>Networks in GPU memory</td><td>3 (original paper: 1.3B model)</td><td>3 × ≈8B</td></tr>
+<tr><td>Extra prerequisite</td><td>—</td><td>train a memory-aware bidirectional teacher first</td></tr>
+<tr><td>Released</td><td>✓</td><td>✗ (still a TODO in the HY-WorldPlay repo)</td></tr>
+</tbody></table></div>
+<p class="note">Sources: HY-WorldPlay (<code>worldplay_1_5_transformer.py</code>, <code>prope/camera_rope.py</code>, <code>generate.py</code>, <code>worldplay_video_pipeline.py</code>), WorldCrafter (<code>diffusers/transformer.py</code>, <code>ucpe/camera.py</code>, <code>streaming.py</code>), the WorldPlay paper (Algorithm 1, Context Forcing) and the World-T³ paper (§3, Fig. 3).</p>
+
+<h2 id="faq">16 · Your questions, answered</h2>
+<div class="tw"><table><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>After K, do we still divide by z?</td><td><b>Yes.</b> K·X<sup>C</sup> gives homogeneous coordinates; u = fx·x<sub>c</sub>/z<sub>c</sub> + cx. PRoPE never divides (it uses P linearly). Plücker and UCPE go pixel → ray and don't need it. (§1.1)</td></tr>
+<tr><td>Why do we need K?</td><td>Camera coordinates are metres in 3-D; pixels are sensor indices. K encodes lens zoom (focal length) and sensor (pixel size, resolution, centre). (§1.2)</td></tr>
+<tr><td>Is T the camera's location?</td><td><b>No</b> (in world-to-camera form). T = where the world origin appears in camera coordinates. Location o<sup>W</sup> = −Rᵀ·T. (§1.3)</td></tr>
+<tr><td>Are R, T, K all in the world frame?</td><td>R, T are defined relative to W. K is not: it belongs to the camera. (§0, §1.3)</td></tr>
+<tr><td>Is the Plücker ray in camera or world coordinates? Does it start at the origin?</td><td><b>In W.</b> The ray physically starts at the camera centre o<sup>W</sup> (written in W). The W origin is only the point m is measured from. (§3.2)</td></tr>
+<tr><td>"camera centre o = (2, 0, 0)": in which frame?</td><td>The camera's location <b>written in W</b>. In its own frame it would be (0, 0, 0).</td></tr>
+<tr><td>Where does T enter Plücker / UCPE?</td><td>Through o<sup>W</sup> = −Rᵀ·T: m = o<sup>W</sup> × d<sup>W</sup> (Plücker), and the −R<sub>ray</sub>ᵀ·o<sup>W</sup> part of M<sub>p</sub> (UCPE). (§3.2, §3.4)</td></tr>
+<tr><td>Why (d, m) and not (o, d)?</td><td>Both work. (d, m) is one unique code per line, because p × d is the same for every point p on the line. (§3.2)</td></tr>
+<tr><td>Why every pixel's ray, not just the centre ray?</td><td>The centre ray misses roll and field of view, and the other rays would have to be computed again. A per-pixel map gives each token its own answer. (§2)</td></tr>
+<tr><td>Why do Plücker maps need a reference, but UCPE doesn't?</td><td>Plücker numbers are used directly, so moving W changes them. UCPE (and PRoPE) only use the pair product M<sub>i</sub>M<sub>j</sub><sup>−1</sup>, where W cancels. UCPE's up/latitude cue is still absolute. (§3.4)</td></tr>
+<tr><td>Is Plücker a better memory key? Aren't PRoPE / UCPE also "same pose → same numbers"?</td><td>Every fixed encoding repeats at the same pose. Plücker is chosen because it's a per-token, smooth, image-shaped vector you can store. PRoPE/UCPE are operators whose meaning appears only in pairs inside attention. (§3.2)</td></tr>
+<tr><td>"The chunk's first frame": which chunk?</td><td>The chunk <b>being generated</b> (WorldCrafter's camera branch restarts each chunk). (§7)</td></tr>
+<tr><td>Do past frames get UCPE in WorldCrafter?</td><td>No. Only the new chunk's tokens. Memory frames are rendered from the new chunk's cameras by the memory network, using the past cameras (as tokens) and the future cameras (as Plücker maps). (§7)</td></tr>
+<tr><td>UCPE and Plücker per patch of what?</td><td>One pose per latent frame (every 4th video frame); rays laid out on the DiT token grid (UCPE), the latent grid (World-T³ Plücker) or the pixel grid (WorldCrafter readout). (§3.7)</td></tr>
+<tr><td>Ray frame + RoPE: same attention? Split head?</td><td>Yes, in WorldCrafter's camera branch: dims 0–63 ray frame, 64–95 column RoPE, 96–127 row RoPE; one dot product sums the three. (§3.5)</td></tr>
+<tr><td>No time in that RoPE?</td><td>Correct: only column and row. Different latent frames are told apart by their ray frames; time RoPE is in the main self-attention. (§3.5)</td></tr>
+<tr><td>Pinhole vs UCM?</td><td>UCM adds ξ to model wide-angle and fisheye lenses; ξ = 0 is the pinhole model. (§3.5)</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ ROBOTICS -->
+<h2 id="efe">17 · Robotics: the Embodied First Exam benchmark and a research direction</h2>
+<p class="q">What the benchmark contains, what DexToolBench is, which tasks are worth attacking (they pass with exact state but fail with cameras only), how a VLA and a world model fit together, five papers that already do parts of this (motivation, method, results, gaps), and a proposed project.</p>
+
+<h3>17.1 What the benchmark is</h3>
+<div class="card">
+<p><b>Embodied First Exam (EFE)</b> (<a href="https://arxiv.org/abs/2611.12177" style="color:var(--accent)">arXiv 2611.12177</a>, Northwestern MLL-Lab + CMU, Berkeley, Stanford, …, Nov 2026) is <b>not a dataset of images</b>. It is a collection of <b>1,156 robot tasks in 35 suites with 47 robots</b>, mostly in the <b>MuJoCo</b> physics simulator. Each task is four things:</p>
+<div class="row">
+  <div class="node"><b>1 · A 3-D physics scene</b><span class="io">table, tool, object, robot hand on an arm</span></div>
+  <div class="node"><b>2 · A robot API</b><span class="io">read: RGB, depth, joints → send: action chunk (T, dim)</span></div>
+  <div class="node txt"><b>3 · A goal in words</b><span class="io">"flip the object over with the spatula"</span></div>
+  <div class="node grad"><b>4 · A grader</b><span class="io">code that reads the simulator's exact state</span></div>
+</div>
+<p>The <b>grader</b> sees exact positions and contacts of every object, even when the robot can't. Success = every stage done in order and the end state held. <b>Dropping anything fails immediately.</b> No partial credit.</p>
+<p>The authors tested LLM <b>coding agents</b> (Codex, Claude Code, …): the model writes and runs code that controls the robot. But <b>any controller that sends actions through the API can be graded</b>: an RL policy, a diffusion policy, a VLA, or a world-model planner. No VLA or world-model baseline has been reported on EFE.</p>
+</div>
+
+<h3>17.2 The three settings</h3>
+<div class="tw"><table><thead><tr><th>Setting</th><th>The robot sees</th><th>Tries</th></tr></thead><tbody>
+<tr><td><b>Privileged</b></td><td>exact simulator state (object poses, velocities)</td><td>unlimited resets</td></tr>
+<tr><td><b>Standard</b></td><td>only RGB, depth, joint angles (like a real robot)</td><td>one live attempt</td></tr>
+<tr><td><b>Realtime</b></td><td>same as Standard, and the world keeps moving while the model thinks</td><td>one live attempt</td></tr>
+</tbody></table></div>
+<div class="take"><b>How to read Privileged vs Standard:</b> ✅ Privileged / ❌ Standard means the control is solvable and the problem is <b>seeing</b> (plus having no practice tries). ❌ / ❌ means the physical skill itself is hard. ✅ / ✅ is not interesting.</div>
+
+<h3>17.3 What DexToolBench is</h3>
+<div class="card">
+<p><b>Origin:</b> <i>SimToolReal: An Object-Centric Policy for Zero-Shot Dexterous Tool Manipulation</i> (Kedia, Lum, Bohg, Liu; Cornell + Stanford) · <a href="https://arxiv.org/abs/2602.16863" style="color:var(--accent)">arXiv 2602.16863</a> · <a href="https://simtoolreal.github.io" style="color:var(--accent)">simtoolreal.github.io</a> · <a href="https://github.com/tylerlum/simtoolreal" style="color:var(--accent)">code</a>. EFE re-built it in MuJoCo and uses 21 of the original 24 tasks.</p>
+<div class="row">
+  <div class="node"><b>Robot</b><span class="io">22-DoF five-fingered Sharpa hand on a 7-DoF KUKA iiwa 14 arm (29 joints)</span></div>
+  <div class="node"><b>Tasks</b><span class="io">6 tools × 2 objects × 2 motions = 24</span></div>
+  <div class="node txt"><b>Where tasks come from</b><span class="io">a human video → the tool's 6-D pose path over time (FoundationPose)</span></div>
+  <div class="node grad"><b>Success</b><span class="io">move the tool through every goal pose in order, each within 2 cm</span></div>
+</div>
+<div class="tw"><table><thead><tr><th>Tool</th><th>Objects</th><th>Motions</th></tr></thead><tbody>
+<tr><td>Hammer</td><td>claw, mallet</td><td>swing down, swing side</td></tr>
+<tr><td>Marker</td><td>Sharpie, Staples</td><td>draw smile, write C (on a whiteboard)</td></tr>
+<tr><td>Eraser</td><td>handle, flat</td><td>wipe smile, wipe C</td></tr>
+<tr><td>Brush</td><td>blue, red</td><td>sweep forward, sweep right</td></tr>
+<tr><td>Spatula</td><td>spoon, flat</td><td>serve plate, flip over (180° in-hand rotation)</td></tr>
+<tr><td>Screwdriver</td><td>long, short</td><td>spin vertical, spin horizontal</td></tr>
+</tbody></table></div>
+<p><b>In plain words:</b> the robot picks up a tool and must make it follow the path a human's tool followed in a video, which usually needs re-grasping or rotating the tool inside the hand. <b>EFE scoring:</b> a task counts only if every goal is reached (binary). The best LLM agent solves 3 of 20 (GPT-6.2 Astra). Most solve 0.</p>
+</div>
+
+<h3>17.4 Which tasks are worth trying: Privileged passes, Standard fails</h3>
+<p class="note">Privileged / Standard columns computed from the authors' run index (<code>index/dextoolbench.json</code>, <code>index/dexhand.json</code> in <a href="https://huggingface.co/datasets/MLL-Lab/embodied-exam-runs" style="color:var(--accent)">MLL-Lab/embodied-exam-runs</a>), for the six strong agents (GPT-6.2 Astra, GPT-6 Astra, GPT-6.1 Sol, Claude Fable 5.2, Claude Opus 5.5, Gemini 4 Argon), one run each. Small samples, and the gap also includes "no resets". <b>SimToolReal</b> column = the specialist RL policy's <b>real-robot task progress</b> (% of goals reached, averaged) from its paper: partial credit on a real robot, so <b>not directly comparable</b> to EFE's binary sim score.</p>
+<div class="tw"><table><thead><tr><th>Suite</th><th>Task</th><th>Agents Privileged</th><th>Agents Standard</th><th>SimToolReal (real, progress)</th><th>Why cameras aren't enough</th></tr></thead><tbody>
+<tr><td rowspan="5"><b>DexToolBench</b></td><td><b>Spatula flip over</b> (spoon)</td><td>4/6</td><td><b>0/6</b></td><td>95.5%</td><td>flipped object hidden by tool and fingers</td></tr>
+<tr><td><b>Mallet swing down</b></td><td>3/6</td><td><b>0/6</b></td><td>84.4%</td><td>tool pose in the hand must be tracked from pixels</td></tr>
+<tr><td><b>Brush sweep forward</b> (red)</td><td>3/6</td><td><b>0/6</b></td><td>82.7%</td><td>bristle contact barely visible</td></tr>
+<tr><td>Claw hammer swing side</td><td>4/6</td><td>1/6</td><td>95.5%</td><td>the one Standard success tracked the hammer from depth</td></tr>
+<tr><td>Sharpie draw smile / write C</td><td>4/6</td><td>1/6</td><td>80.0 / 77.6%</td><td>pen-tip contact, millimetre precision</td></tr>
+<tr><td rowspan="4"><b>DexToolBench</b><br>hard for both</td><td>Screwdriver spin (4 tasks)</td><td>2–3/6</td><td>0/6</td><td>37.9–75.6%</td><td>fast in-hand spinning; SimToolReal's weakest category</td></tr>
+<tr><td>Flat spatula flip over</td><td>1/6</td><td>0/6</td><td>46.1%</td><td>thin flat tool, 180° rotation</td></tr>
+<tr><td>Blue brush sweep forward</td><td>0/6</td><td>0/6</td><td>51.1%</td><td>unsolved by every agent</td></tr>
+<tr><td>Flat spatula serve plate</td><td>0/6</td><td>0/6</td><td>77.5%</td><td>unsolved by every agent</td></tr>
+<tr><td rowspan="3"><b>DexHandExam</b></td><td>Pen regrasp / Two-object</td><td>4/6</td><td>0/6</td><td>–</td><td>in-hand pose under finger occlusion</td></tr>
+<tr><td>Fan guard install</td><td>5/6</td><td>1/6</td><td>–</td><td>Opus held it 36–39° off-axis (limit 5°): wrong pose estimate</td></tr>
+<tr><td>Cube reorient</td><td>3/6</td><td>0/6</td><td>–</td><td>RL already solves this family → <b>not a new contribution</b></td></tr>
+</tbody></table></div>
+<div class="take"><b>Correction and recommendation.</b> DexToolBench tasks are <b>not</b> unsolved for specialist methods: SimToolReal's RL policy reaches 80–95% progress on the three top picks. But it gets there by <b>leaning on an external 6-D pose tracker</b> (FoundationPose), and its failures are mostly <b>pose-tracking loss (43.7%)</b> and <b>drops (34.5%)</b>. So the open problem is the same one the agents hit in Standard mode: <b>knowing where the tool is inside the hand from cameras, under occlusion and contact</b>. Two targets:<br>
+① <b>Perception-gap tasks</b> (spoon-spatula flip, mallet swing down, red-brush sweep): close the camera-only gap.<br>
+② <b>Hard-for-everyone tasks</b> (screwdriver spins, flat-spatula flip, blue-brush sweep): low for agents <i>and</i> for SimToolReal → a stronger claim if you improve them.</div>
+
+<h3>17.5 VLA, world model, world action model: who does what</h3>
+<div class="tw"><table><thead><tr><th>Model</th><th>Input → output</th><th>Role</th></tr></thead><tbody>
+<tr><td><b>VLA</b> (π0, OpenVLA, GR00T)</td><td>image + instruction → action chunk</td><td>The <b>proposer</b>. Modern VLAs = VLM backbone + <b>diffusion / flow-matching action head</b>.</td></tr>
+<tr><td><b>World model</b> (DIAMOND, Ctrl-World, V-JEPA 2-AC)</td><td>frames + action → future frames (or latents)</td><td>The <b>tester</b>: "if I do this, what will I see?"</td></tr>
+<tr><td><b>World action model</b> (UniPi, UVA, video-policy models)</td><td>image + goal → future video <i>and</i> actions together</td><td>Both in one network: imagines the task succeeding, reads actions off it.</td></tr>
+</tbody></table></div>
+<p><b>"The VLA suggests, the world model tests, then we act"</b> is one of the main patterns (called <i>policy steering</i>):</p>
+<div class="card"><div class="flow">
+  <div class="node txt"><b>Camera image + goal</b><span class="io">o_t, "flip the object with the spatula"</span></div>
+  <div class="arr">↓</div>
+  <div class="node key"><b>Policy / VLA proposes N candidates</b><span class="io">sample the diffusion head N times → a¹…aᴺ (e.g. N = 10 action chunks)</span></div>
+  <div class="arr">↓</div>
+  <div class="node mem"><b>World model imagines each</b><span class="io">ô¹…ôᴺ = WM(o_t, aⁱ)  +  heads: success prob, predicted tool pose</span></div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>Pick the best, execute, repeat</b><span class="io">a* = argmax_i P(success | ôⁱ) → robot → o_{t+1}</span></div>
+</div></div>
+<p>Other uses of the world model here: <b>state estimation</b> (its hidden state recovers the tool pose cameras can't show directly; this is the gap in 17.4), <b>failure prediction</b> ("this grasp will slip" → regrasp), <b>synthetic data</b> (generate successful rollouts and fine-tune the policy, as Ctrl-World does), and <b>training in imagination</b> (Dreamer-style RL).</p>
+
+<h3>17.6 Getting data from the environment: teacher → student</h3>
+<p>The simulator is an <b>unlimited, automatically labelled data generator</b>. It knows the real physics, so we use that knowledge to train, then remove it at test time.</p>
+<div class="card"><div class="flow">
+  <div class="node grad"><b>1 · Teacher (privileged)</b><span class="io">input: exact state · the public SimToolReal RL policy, our own RL, or the agents' successful Privileged trajectories</span></div>
+  <div class="arr">↓</div>
+  <div class="node"><b>2 · Collect rollouts</b><span class="io">random starts + action noise → successes AND failures · save RGB, depth, action, true state, grader outcome</span></div>
+  <div class="arr">↓</div>
+  <div class="row">
+    <div class="node key"><b>3a · Student policy</b><span class="io">small diffusion policy (or fine-tuned VLA) · image → teacher's action · denoising loss</span></div>
+    <div class="node mem"><b>3b · World model</b><span class="io">action-conditioned video diffusion (start from DIAMOND) · frames + action → next frames<br>+ state head (true tool pose, supervised by sim)<br>+ success head (supervised by grader)</span></div>
+  </div>
+  <div class="arr">↓</div>
+  <div class="node txt"><b>4 · Evaluate in Standard mode</b><span class="io">cameras only, one try · the official grader scores it</span></div>
+</div></div>
+<p>The key idea is <b>privileged supervision of the world model</b>. A pixel-only world model also can't see the hidden tool pose. But in simulation we have both images and true state, so we train it to predict the true pose from images and history. At test time it gets only images, but its hidden state has learned to carry the physics the camera hides.</p>
+
+<h3>17.7 Papers that already do parts of this</h3>
+<p class="note">Numbers as reported by each paper; several were read from extracted tables, so check the PDFs before citing.</p>
+
+<div class="card">
+<h3 style="margin-top:0">① SimToolReal (2026): the paper DexToolBench comes from</h3>
+<p class="note">Kedia, Lum, Bohg, Liu (Cornell, Stanford) · <a href="https://arxiv.org/abs/2602.16863" style="color:var(--accent)">arXiv 2602.16863</a></p>
+<p><b>Motivation.</b> Dexterous tool use usually needs a separate policy per tool and per task. Can one policy handle new tools and new tasks zero-shot, on a real five-fingered hand?</p>
+<p><b>What they did.</b> Trained <b>one goal-conditioned RL policy in simulation</b> (Isaac Gym) on procedurally generated tool-like shapes. Input: the tool's current 6-D pose and the next goal pose. Output: hand and arm joint commands. To define a task, record a human using the tool (RGB-D), extract the tool's pose path (SAM 3D mesh, SAM 2, FoundationPose), and feed those poses as goals one by one. On the real robot, the tool pose comes from a <b>FoundationPose tracker</b>. No per-task training.</p>
+<p><b>Results.</b> 24 tasks × 5 real trials. High progress on many tasks (claw hammer 100 / 95.5%, erasers 100%, spoon-spatula flip 95.5%), lower on screwdrivers (37.9–75.6%), flat-spatula flip (46.1%) and blue-brush sweep forward (51.1%). The abstract reports 37% higher progress than retargeting and fixed-grasp baselines, and performance matching specialist RL policies.</p>
+<p><b>Limitations / gaps.</b> Failures: <b>pose-tracking loss 43.7%</b>, drops 34.5%, incomplete in-hand rotation 18.2%. Following poses doesn't guarantee the task's effect happens (especially high-force tasks). Blind to the environment (it can collide in clutter). Rigid tools only. No replanning. <b>→ Perception of the in-hand tool is the weak link: our target.</b></p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">② FOREWARN (2025): policy proposes, world model predicts, VLM picks</h3>
+<p class="note">Wu, Tian, Swamy, Bajcsy (CMU, Berkeley) · <a href="https://arxiv.org/abs/2502.01828" style="color:var(--accent)">arXiv 2502.01828</a></p>
+<p><b>Motivation.</b> Imitation policies (Diffusion Policy) often choose a bad mode at run time, e.g. knocking a cup over or grasping it the wrong way for what the user wants. A VLM could judge plans, but VLMs can't read raw action numbers. Fix: a world model turns actions into predicted outcomes ("foresight"), and the VLM judges those ("forethought").</p>
+<p><b>What they did.</b> <b>Base policy:</b> Diffusion Policy from 100 teleop demos per task, outputs 64-step plans. <b>World model:</b> DreamerV3-style latent model trained on demos + 250 real rollouts (successes and failures) per task, predicts future latents for each candidate. <b>VLM:</b> Llama-3.2-11B-Vision reads the world-model latents (through an adapter, LoRA fine-tuned on narrated predictions) and picks the plan that fits the instruction. Franka arm, real robot only. Tasks: grasp a cup, a chips bag, fork-to-bowl.</p>
+<p><b>Results.</b> Success, 20 trials per cell (Cup / Bag / Fork): base policy 0.30 / 0.20 / 0.10 → FOREWARN <b>0.80 / 0.70 / 0.70</b>. On novel instructions FOREWARN keeps 0.80 / 0.70 / 0.60, while a classifier without a VLM drops to 0.00 on cup. A VLM acting on raw actions gets only 0.40 / 0.20 / 0.20. About 3.7 s per decision.</p>
+<p><b>Limitations / gaps.</b> Can only choose among what the base policy proposes. World-model errors grow with little data. Parallel gripper, no dexterous hand, no force or slip modelling. Three tasks, small trial counts, hand-written narration labels.</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">③ Ctrl-World (ICLR 2026): world model evaluates and improves a VLA</h3>
+<p class="note">Guo, Shi, Chen, Finn (Stanford, Tsinghua) · <a href="https://arxiv.org/abs/2510.10125" style="color:var(--accent)">arXiv 2510.10125</a></p>
+<p><b>Motivation.</b> Testing and improving generalist VLAs (π0, π0.5) needs many expensive real rollouts. Earlier action-conditioned world models were single-view, followed actions loosely, and drifted over long horizons.</p>
+<p><b>What they did.</b> Fine-tuned <b>Stable Video Diffusion (1.5B)</b> into an action-conditioned world model. Input: 7 history frames (with pose-conditioned memory retrieval, the same idea as §9), 3 camera views (2 external + wrist), next 15 actions (1 s). Output: next frames for all views. Trained on all of DROID (95,599 trajectories, ~19k failures) on 16 H100s for 2–3 days. The real π0.5 policy runs inside the world model unchanged. For improvement: ~400 imagined rollouts per task, keep the 25–50 successes, fine-tune π0.5 on them.</p>
+<p><b>Results.</b> Best video quality among compared models (FVD 97.4 vs 138–156 for prior work). Policy rankings in imagination track the real world. After fine-tuning on imagined successes, π0.5 on novel instructions: <b>38.7% → 83.4%</b> (+44.7 points).</p>
+<p><b>Limitations / gaps.</b> Authors: <b>fails on precise interactions</b> and long-horizon tasks, sensitive to the starting image, not accurate enough to improve low-level success (so they focus on instruction following), underestimates real success. Gripper only, no dexterous hand. Contact physics only learned implicitly from video. Success judged by humans.</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">④ V-JEPA 2 / V-JEPA 2-AC (Meta, 2025): planning in a latent world model</h3>
+<p class="note">Assran, …, Ballas (FAIR at Meta) · <a href="https://arxiv.org/abs/2506.09985" style="color:var(--accent)">arXiv 2506.09985</a> · <a href="https://github.com/facebookresearch/vjepa2" style="color:var(--accent)">code</a></p>
+<p><b>Motivation.</b> Video models learn how scenes look and move, but not how <i>actions</i> change them. Can a world model built on huge unlabeled video need only a little robot data and plan zero-shot in new places?</p>
+<p><b>What they did.</b> Stage 1: a ~1B-parameter video encoder trained self-supervised on 1M+ hours of video (predicting masked parts in feature space, not pixels). Stage 2: freeze it and train a ~300M action-conditioned predictor on <b>~62 hours of unlabeled DROID robot video</b>: (frame features, gripper pose, action) → next frame's features. No rewards or success labels. <b>Planning:</b> given a goal image, sample 800 action sequences, imagine each in feature space, keep those ending closest to the goal (CEM, 10 rounds), execute the first action, replan. Franka arms in two new labs, one uncalibrated RGB camera.</p>
+<p><b>Results.</b> Averaged over two labs, 10 trials per task: reach 100%, grasp cup 65%, grasp box 25%, pick-and-place cup 80% / box 65%. The Octo VLA baseline got 15% / 0% on grasping and 15% / 10% on pick-and-place. About 16 s per action vs ~4 min for a Cosmos-based planner. An independent re-run (AD-WM, different protocol) measured 19/45 ≈ 42% on pick-and-place.</p>
+<p><b>Limitations / gaps.</b> Sensitive to camera placement. Errors grow with horizon. Goals must be images (no language). Two-finger gripper, only cups and boxes, no contact or force modelling, small trial counts.</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0">⑤ Visual Dexterity (Science Robotics 2023): teacher → student on a dexterous hand</h3>
+<p class="note">Chen, Tippur, Wu, Kumar, Adelson, Agrawal (MIT, Tsinghua, Meta) · <a href="https://arxiv.org/abs/2211.11744" style="color:var(--accent)">arXiv 2211.11744</a></p>
+<p><b>Motivation.</b> Rotating an object inside the hand comes before using it as a tool (aligning a screwdriver). Earlier work was limited to simple shapes, upward-facing hands, simulation only, or very expensive hands (Shadow Hand, &gt;$100k).</p>
+<p><b>What they did.</b> <b>Teacher:</b> RL (PPO) in Isaac Gym with exact state (object pose and velocity, fingertip poses). <b>Student:</b> sparse 3-D CNN + GRU that sees only a <b>point cloud from one depth camera</b> plus finger positions, trained to imitate the teacher (DAgger), first on complete point clouds, then on realistic occluded depth. 150 training objects. Sim-to-real with domain randomization and soft fingertips. Cheap D'Claw 3- and 4-finger hands (&lt;$5k), hand facing down.</p>
+<p><b>Results.</b> Reorienting to within 0.4 rad (23°), on a table, real robot: <b>train objects 79–81%, new objects 45–55%</b> (sim: 96% / 85%). Within 0.8 rad, new objects reach 75–86%. Median about 7 s. A difficult duck-shaped object was dropped 56% of the time.</p>
+<p><b>Limitations / gaps.</b> Drops and precision. 12 Hz control is too slow to catch slips. No touch sensing. Reorientation only, <b>no actual tool use</b> despite the motivation. Small real test set. <b>The authors name finger occlusion of the object as the core difficulty</b>: the same gap as 17.4.</p>
+</div>
+
+<div class="tw"><table><thead><tr><th>Paper</th><th>Dexterous hand?</th><th>Tool use?</th><th>World model?</th><th>Camera-only at test?</th></tr></thead><tbody>
+<tr><td>SimToolReal</td><td>✅</td><td>✅</td><td>❌</td><td>uses an external pose tracker</td></tr>
+<tr><td>FOREWARN</td><td>❌</td><td>❌</td><td>✅ latent</td><td>✅</td></tr>
+<tr><td>Ctrl-World</td><td>❌</td><td>❌</td><td>✅ video</td><td>✅</td></tr>
+<tr><td>V-JEPA 2-AC</td><td>❌</td><td>❌</td><td>✅ latent</td><td>✅</td></tr>
+<tr><td>Visual Dexterity</td><td>✅</td><td>❌</td><td>❌</td><td>✅ depth</td></tr>
+<tr><td><b>Proposed (17.8)</b></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+</tbody></table></div>
+
+<h3>17.8 Proposed research direction</h3>
+<div class="take"><b>Question:</b> on dexterous tool-use tasks where exact state is enough but cameras are not, can a <b>world model trained with privileged simulator supervision</b> replace the brittle pose tracker and close the gap for a camera-only policy?</div>
+<div class="tw"><table><thead><tr><th>Step</th><th>Do</th><th>Measure</th></tr></thead><tbody>
+<tr><td><b>A · Can the WM see the physics?</b> (small, do first)</td><td>Train the world model on teacher rollouts (successes + failures) of spatula flip / mallet / brush.</td><td>Tool-pose error of the state head under occlusion (vs a FoundationPose-style tracker). Does the imagined outcome match the simulator? Slip/drop prediction accuracy.</td></tr>
+<tr><td><b>B · Does it help act?</b></td><td>Camera-only policy, with and without the world model (state features + candidate selection).</td><td>Standard-mode success from the official EFE grader.</td></tr>
+<tr><td><b>Baselines</b></td><td>(1) student policy alone · (2) SimToolReal policy + off-the-shelf tracker · (3) student + WM · (4) teacher with exact state = upper bound · (5) the LLM agents' published scores</td><td>How much of the Privileged→Standard gap is closed; whether the hard-for-everyone tasks improve.</td></tr>
+</tbody></table></div>
+<p><b>Why it's new:</b> SimToolReal solves dexterous tool use but depends on a separate pose tracker that is its main failure source. FOREWARN, Ctrl-World and V-JEPA 2 show world-model planning and steering work, but only for grippers, and Ctrl-World explicitly fails on precise interaction. Visual Dexterity does teacher→student for a hand, with no tools and no world model. Nobody combines <b>dexterous hand + tool use + world model + camera-only</b>, and EFE gives a clean, graded, public testbed.</p>
+<p><b>First practical checks:</b> can the DexToolBench tasks be driven by a plain Python policy (no LLM agent)? How fast does MuJoCo run on the Mac (CPU)? Can the public SimToolReal policy act as the teacher in EFE's MuJoCo port, or is it easier to replay the agents' successful Privileged <code>trajectory.npz</code> files?</p>
+
+<h3>17.9 Links</h3>
+<div class="tw"><table><thead><tr><th>What</th><th>Link</th></tr></thead><tbody>
+<tr><td>DexToolBench suite on EFE (21 tool-use tasks)</td><td><a href="https://www.embodied-first-exam.ai/suite/dextoolbench/" style="color:var(--accent)">embodied-first-exam.ai/suite/dextoolbench</a></td></tr>
+<tr><td>DexToolBench origin: SimToolReal site and code</td><td><a href="https://simtoolreal.github.io" style="color:var(--accent)">simtoolreal.github.io</a> · <a href="https://github.com/tylerlum/simtoolreal" style="color:var(--accent)">github.com/tylerlum/simtoolreal</a></td></tr>
+<tr><td>DexHandExam suite (30 hand tasks)</td><td><a href="https://www.embodied-first-exam.ai/suite/dexhand/" style="color:var(--accent)">embodied-first-exam.ai/suite/dexhand</a></td></tr>
+<tr><td>EFE code: tasks, robot API, graders</td><td><a href="https://github.com/mll-lab-nu/embodied-first-exam" style="color:var(--accent)">github.com/mll-lab-nu/embodied-first-exam</a></td></tr>
+<tr><td>Agent runs (every step, image, trajectory; per-suite index JSON)</td><td><a href="https://huggingface.co/datasets/MLL-Lab/embodied-exam-runs" style="color:var(--accent)">huggingface.co/datasets/MLL-Lab/embodied-exam-runs</a></td></tr>
+<tr><td>Media data</td><td><a href="https://huggingface.co/datasets/MLL-Lab/embodied-exam-data" style="color:var(--accent)">huggingface.co/datasets/MLL-Lab/embodied-exam-data</a></td></tr>
+<tr><td>Failure analysis blog</td><td><a href="https://www.embodied-first-exam.ai/blogs/failure-analysis/" style="color:var(--accent)">embodied-first-exam.ai/blogs/failure-analysis</a></td></tr>
+<tr><td>Solved Privileged runs (what success looks like)</td><td><a href="https://www.embodied-first-exam.ai/run/?r=dextoolbench_spatula_spoon_spatula_flip_over-privileged--ahzcqnx" style="color:var(--accent)">spatula flip</a> · <a href="https://www.embodied-first-exam.ai/run/?r=dextoolbench_hammer_mallet_hammer_swing_down-privileged--zehpcqd" style="color:var(--accent)">mallet swing down</a> · <a href="https://www.embodied-first-exam.ai/run/?r=dextoolbench_brush_red_brush_sweep_forward-privileged--ama5u6d" style="color:var(--accent)">brush sweep</a></td></tr>
+<tr><td>Claw hammer, Standard: solved vs failed</td><td><a href="https://www.embodied-first-exam.ai/run/?r=dextoolbench_hammer_claw_hammer_swing_side-standard--4s5bcvw" style="color:var(--accent)">solved (GPT-6 Astra)</a> · <a href="https://www.embodied-first-exam.ai/run/?r=dextoolbench_hammer_claw_hammer_swing_side-standard--afbitco" style="color:var(--accent)">failed (Claude Fable 5.2)</a></td></tr>
+</tbody></table></div>
+<h3 id="efe-deep">17.10 Deep dives: how FOREWARN and Ctrl-World actually work</h3>
+
+<div class="card">
+<h3 style="margin-top:0">FOREWARN at inference, step by step</h3>
+<p>Three separate models. <b>There is no VLA.</b> The VLM only talks: it outputs text ("plan 2"), never robot actions.</p>
+<div class="tw"><table><thead><tr><th>Part</th><th>Model</th><th>Learned from</th><th>Job</th></tr></thead><tbody>
+<tr><td><b>Proposer</b></td><td>diffusion policy</td><td>~100 teleop demos per task</td><td>sample K candidate plans (64 steps of arm motion each)</td></tr>
+<tr><td><b>Imaginer</b></td><td>world model (DreamerV3-style, latent)</td><td>demos + ~200 policy runs incl. failures</td><td>predict what each plan will do</td></tr>
+<tr><td><b>Judge</b></td><td>VLM (Llama-3.2-11B-Vision)</td><td>internet pretraining + fine-tuning on (predicted future, human description) pairs</td><td>describe each predicted future and pick the plan that fits the request</td></tr>
+</tbody></table></div>
+<p><b>Why the split is needed:</b> a VLM can't read a plan (64 rows of numbers mean nothing to it) and can't predict physics (whether the cup tips). The world model can predict but has no judgment. FOREWARN's contribution is <b>connecting them</b>: the VLM's image encoder is removed and the world model's predicted-future latents are fed in its place through a small adapter. Fine-tuning then teaches the VLM to "watch" an imagined future and describe it.</p>
+<div class="flow">
+  <div class="node txt"><b>Request + camera now</b><span class="io">"hand me the cup"</span></div>
+  <div class="arr">↓</div>
+  <div class="node key"><b>1 · Propose</b><span class="io">sample the diffusion policy K times → plan 1 … plan K (handle grasp, rim grasp, miss…)</span></div>
+  <div class="arr">↓</div>
+  <div class="node mem"><b>2 · Imagine</b> (each plan separately, no robot motion)<span class="io">world model(image, plan k) → predicted future latents</span></div>
+  <div class="arr">↓</div>
+  <div class="node"><b>3 · Describe</b><span class="io">VLM reads the latents → plan 1 "grasps the rim" · plan 2 "grasps the handle" · plan 3 "knocks it over"</span></div>
+  <div class="arr">↓</div>
+  <div class="node grad"><b>4 · Choose</b><span class="io">VLM + request → "plan 2" (handle-first for handing over)</span></div>
+  <div class="arr">↓</div>
+  <div class="node txt"><b>5 · Act</b><span class="io">execute plan 2, then repeat · ≈ 3.7 s per decision</span></div>
+</div>
+<p><b>"Without retraining the policy"</b> means the policy's weights are never touched again: no new demos, no fine-tuning. The gain (0.1–0.3 → 0.7–0.8) comes entirely from <b>choosing among its samples</b>, like asking a writer for 10 drafts and having an editor pick one.</p>
+<p><b>Data and code are public:</b> <a href="https://github.com/CMU-IntentLab/Forewarn" style="color:var(--accent)">github.com/CMU-IntentLab/Forewarn</a> · world-model data <a href="https://huggingface.co/datasets/yilin-wu/Forewarn_WM_data" style="color:var(--accent)">huggingface.co/datasets/yilin-wu/Forewarn_WM_data</a> (real Franka, cup / bag / fork; gripper, not dexterous).</p>
+</div>
+
+<div class="take"><b>What "zero-shot" means here: new preferences, not new skills.</b><br>
+✅ <i>"Hand me the cup, my hands are messy"</i> (never seen): handle and rim grasps were both in the demos, so the VLM maps the new sentence to the right existing behaviour. That's where FOREWARN held 0.6–0.8, while a plain classifier dropped to 0%.<br>
+❌ <i>"Put the cup in the sink"</i>: if no demo did that, the policy never proposes it, and the world model can't predict it. Nothing to choose → failure.<br>
+<b>General rule:</b> propose → imagine → choose can never beat the best proposal. It turns "sometimes right" into "usually right", never "never" into "always". A <b>VLA as proposer</b> knows far more behaviours than a 100-demo policy, so the same trick gets much closer to real zero-shot.</div>
+
+<div class="card">
+<h3 style="margin-top:0">Ctrl-World: the VLA runs inside the world model</h3>
+<p><b>Problem:</b> testing a VLA (π0.5) means hundreds of real trials with manual resets, and improving it on new instructions means collecting new human demos. Both are slow and expensive. <b>Idea:</b> build a world model realistic enough that the VLA can't tell it from reality, then do both jobs inside it.</p>
+<p><b>The world model:</b> Stable Video Diffusion (1.5B) fine-tuned on DROID (~95,600 real Franka episodes, 564 scenes, ~19k failures; 16 H100s, 2–3 days). Input: recent frames from <b>3 cameras</b> (2 external + wrist) + the next <b>1 s of actions</b> (15 steps). Output: the next frames for all 3 views. Two tricks: <b>memory retrieval by robot pose</b> (same idea as §9) against long-horizon drift, and <b>action conditioning on every frame</b> so the video follows the commands precisely.</p>
+<div class="flow">
+  <div class="node txt"><b>Start</b><span class="io">one real photo (3 views) + "put the marker in the cup"</span></div>
+  <div class="arr">↓</div>
+  <div class="node key"><b>VLA (π0.5, unchanged)</b><span class="io">looks at the images → next 1 s of actions</span></div>
+  <div class="arr">↓</div>
+  <div class="node mem"><b>World model</b><span class="io">generates the next 1 s of video for those actions</span></div>
+  <div class="arr">↓ <small>VLA now sees GENERATED frames · repeat for ~10–20 s</small></div>
+  <div class="node grad"><b>An imagined attempt</b><span class="io">the world model replaces both the robot and the world</span></div>
+</div>
+<div class="row" style="margin-top:10px">
+  <div class="node"><b>Use A · Evaluate</b><span class="io">run many imagined attempts, a human marks success. Rankings of policies and tasks match the real world. Absolute success is underestimated: good for comparing, less for exact numbers.</span></div>
+  <div class="node grad"><b>Use B · Improve</b><span class="io">① pick tasks the VLA is bad at ② ~400 imagined attempts per task (LLM-paraphrased instructions, varied start poses) ③ keep only the 25–50 successes ④ fine-tune π0.5 on them as if they were demos ⑤ test on the real robot</span></div>
+</div>
+<p><b>Result (real robot, new instructions): 38.7% → 83.4%</b>, with no new human demos. Per category, from extracted tables (check the paper): spatial ~29% → 88%, novel objects 25% → 75%, towel folding 58% → 80%.</p>
+<p><b>Why it works:</b> "practise in imagination, keep what worked". It relies on the VLA <i>sometimes</i> succeeding. <b>Limits:</b> fails on precise interactions and long tasks, sensitive to the start image, not accurate enough to improve low-level skill on known tasks, human-judged success, gripper only.</p>
+<div class="tw"><table><thead><tr><th></th><th>FOREWARN</th><th>Ctrl-World</th></tr></thead><tbody>
+<tr><td>World model used</td><td><b>live</b>, at every decision</td><td><b>offline</b>, before deployment</td></tr>
+<tr><td>What changes</td><td>which plan is picked; policy frozen</td><td>the VLA itself is retrained on imagined successes</td></tr>
+<tr><td>Run-time cost</td><td>slower (imagining every step)</td><td>none: the improved VLA runs alone</td></tr>
+</tbody></table></div>
+</div>
+
+<h3>17.11 The wider pattern: proposer + checker, and where it breaks</h3>
+<div class="tw"><table><thead><tr><th>Form</th><th>Example</th><th>What checks the proposals</th></tr></thead><tbody>
+<tr><td>VLA + learned value function</td><td>V-GPS (2024)</td><td>value function trained offline reranks the VLA's samples</td></tr>
+<tr><td>VLA + VLM-based scorer</td><td>RoboMonkey (2025)</td><td>"test-time scaling": sample many actions, a VLM-based verifier picks</td></tr>
+<tr><td>Policy + world model + VLM</td><td>FOREWARN (2025)</td><td>world model imagines, VLM judges (live)</td></tr>
+<tr><td>VLA inside a world model</td><td>Ctrl-World (2026)</td><td>world model evaluates the VLA and generates training data (offline)</td></tr>
+</tbody></table></div>
+<p class="note">V-GPS and RoboMonkey are from memory, not re-read for this page: verify before citing.</p>
+<div class="row">
+  <div class="node"><b>Bottleneck 1 · Speed</b><span class="io">imagining K futures per step is slow (V-JEPA 2 ≈ 16 s/action, a Cosmos planner ≈ 4 min). Practical live systems use small latent world models or value functions; pixel video models are mostly used offline.</span></div>
+  <div class="node grad"><b>Bottleneck 2 · Contact accuracy</b><span class="io">the judge is only as good as the imagination. Fine for pick-and-place, not for slips, insertion, in-hand tool motion. Ctrl-World says so. The system can even pick a plan the WM wrongly thinks works. <b>← our target</b></span></div>
+  <div class="node"><b>Bottleneck 3 · Diversity</b><span class="io">if the proposer's samples are near-copies, there's nothing to choose between.</span></div>
+</div>
+<div class="take"><b>For DexToolBench:</b> proposer = camera-only policy (later a VLA) · checker = world model trained with simulator supervision · judge = a small success head trained on the grader's labels (no VLM needed: the goal is fixed and measurable). Our advantage over FOREWARN and Ctrl-World: a real physics simulator with an automatic grader. A missing skill is fixed by generating more teacher data. The world model's job is not to replace the simulator but to give a camera-only robot the physical understanding (where the tool is, will it slip) that privileged state gives the teacher.</div>
+</main>
+</body>
+</html>

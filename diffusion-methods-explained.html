@@ -1003,7 +1003,7 @@ SDE when you want it.</p>
 noise‑level picture and perfects its scaling; flow matching changes the <em>path</em> to a straight line. They overlap more than they
 compete — recent work shows flow matching is EDM with a particular schedule/weighting choice.</p>
 </div>
-<div class="box repo"><span class="tag">In this repo (now implemented)</span><p>Objective: <code>core/edm.py</code> — the four preconditioning coefficients \(c_{\text{skip}},c_{\text{out}},c_{\text{in}},c_{\text{noise}}\), log‑normal \(\sigma\) sampling, and the weighted denoiser loss (the weight cancels \(c_{\text{out}}^2\), so it's balanced across noise levels). Sampler: <code>core/samplers/edm.py</code> — Karras \(\sigma\) schedule + 2nd‑order Heun. Turn on with <code>diffusion.objective: edm</code>; run <code>configs/overfit_edm.yaml</code>. DIAMOND's production EDM is in <code>diamond/src/models/diffusion/</code> for reference.</p></div>
+<div class="box repo"><span class="tag">In this repo (now implemented)</span><p>Objective: <code>core/edm.py</code> — the four preconditioning coefficients \(c_{\text{skip}},c_{\text{out}},c_{\text{in}},c_{\text{noise}}\), log‑normal \(\sigma\) sampling, and the weighted denoiser loss (the weight cancels \(c_{\text{out}}^2\), so it's balanced across noise levels). Sampler: <code>core/samplers/edm.py</code> — Karras \(\sigma\) schedule + 2nd‑order Heun. Turn on with <code>diffusion.objective: edm</code>; run <code>configs/overfit_edm.yaml</code>. DIAMOND's production EDM is in <code>world-models/diamond/src/models/diffusion/</code> for reference.</p></div>
 
 <!-- ============================================================ 5 FLOW -->
 <h2 id="flow"><span class="n">5</span>Flow matching — the full derivation</h2>

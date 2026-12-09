@@ -13,7 +13,7 @@ The goal is a specific, uncommon combination: **model understanding + systems li
 | **[`LEARNING_PLAN.md`](LEARNING_PLAN.md)** | **The roadmap.** 19 phases in 10 parts. Each phase states the one transferable **lesson** it exists to teach, plus datasets, hardware, cost estimates, and the milestone papers worth reading. Read this first |
 | **[`diffusion-handbook.pdf`](diffusion-handbook.pdf)** | **The reference.** 84 pages, Parts I–X — the probabilistic core, training/sampling/distillation recipes, inference optimisation, real-time video, world models, evaluation, and a corrections log |
 | [`diffusion/`](diffusion/) | **The code.** A production-shaped diffusion package built from scratch. See its own [README](diffusion/README.md) |
-| [`diamond/`](diamond/) | Vendored [DIAMOND](https://github.com/eloialonso/diamond) — read-only reference for Phase 8 |
+| [`world-models/diamond/`](world-models/diamond/) | Vendored [DIAMOND](https://github.com/eloialonso/diamond) — read-only reference for Phase 8 |
 
 The plan is *what to do next*; the handbook is *what we've concluded*. They cross-reference each other.
 
